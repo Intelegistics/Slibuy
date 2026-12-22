@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f36921">
+  <meta name="description" content="Discover factory-sealed auctions and high-value finds from your sliBuy scanner. See live bids, check resale value, and track what you’ve won.">
+  <title>The Daily Find · sliBuy Auction Explorer</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to auctions</a>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a href="./" class="brand" aria-label="sliBuy The Daily Find home"><img src="assets/slibuy.png" alt="sliBuy" width="100" height="40"><span class="brand-divider"></span><span class="brand-title">the daily find<span>AUCTION EXPLORER</span></span></a>
+      <nav aria-label="Main navigation"><a id="navBrowse" class="nav-active" href="#browse">Browse auctions</a><a id="navWon" href="#won">Items won</a><button id="navResale" class="text-button">Resale check</button><button id="aboutButton" class="text-button">How it works</button></nav>
+      <div class="header-actions">
+        <button class="header-pill header-favorites" id="headerFavorites" title="Your saved favorites"><span data-icon="star"></span><span class="header-pill-label">Favorites</span><span class="count" id="headerFavoritesCount">0</span></button>
+        <button class="header-pill header-trash" id="headerTrash" title="Auctions you've hidden"><span data-icon="trash"></span><span class="header-pill-label">My trash</span><span class="count" id="headerTrashCount">0</span></button>
+        <button class="header-pill header-account" id="accountButton" hidden><span data-icon="user"></span><span class="header-pill-label" id="accountLabel">Sign in</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="browseView">
+    <section class="intro" aria-labelledby="heroTitle">
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="tiny-star">✳</span> LESS SCROLLING. MORE DISCOVERING.</p>
+        <h1 id="heroTitle">Big finds. <span>Small bids.</span></h1>
+        <p class="intro-description">Factory-sealed favorites and high-value surprises from your daily sliBuy scan, with live bids and a quick check on what each one could resell for.</p>
+      </div>
+      <div class="intro-side">
+        <div class="intro-stats" role="group" aria-label="Jump to">
+          <button class="stat" data-jump="all"><strong id="statTotal">—</strong><span>auctions to explore</span></button>
+          <button class="stat" data-jump="today"><strong id="statToday">—</strong><span>ending today</span></button>
+          <button class="stat stat-favorites" data-jump="favorites"><strong id="statFavorites">0</strong><span>saved favorites</span></button>
+        </div>
+        <div class="status-strip" aria-label="Scan status">
+          <span class="status-item"><span data-icon="clock"></span><span>Bid snapshot <strong id="scanTime">Connecting to your sheet…</strong></span></span>
+          <span class="status-item status-next" title="The scanner runs daily around 7 AM Central and may finish later."><span class="live-dot"></span><span>Next scan in <strong class="countdown"><b id="refreshHours">--</b>:<b id="refreshMinutes">--</b>:<b id="refreshSeconds">--</b></strong></span></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="browse" class="browse" aria-label="Browse auctions">
+      <div class="browse-head">
+        <div class="search-row"><div class="search-box"><span data-icon="search"></span><label class="sr-only" for="search">Search auctions</label><input id="search" type="search" placeholder="Search titles, brands, auction IDs…" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><button id="refreshButton" class="refresh-button" title="Read the latest sheet data"><span data-icon="refresh"></span><span>Refresh</span></button></div>
+        <div class="browse-tabs" role="group" aria-label="Auction view"><button data-view="all" class="active" aria-pressed="true">All auctions <span id="allCount">—</span></button><button data-view="today" aria-pressed="false"><span data-icon="clock"></span> Ending today <span id="todayCount">—</span></button><button data-view="favorites" aria-pressed="false"><span data-icon="star"></span> Favorites <span id="favoritesCount">0</span></button><button data-view="trash" aria-pressed="false"><span data-icon="trash"></span> My trash <span id="trashCount">0</span></button><span class="tabs-note"><span data-icon="shield"></span> Favorites &amp; trash stay in this browser</span></div>
+      </div>
+      <div id="dataNotice" class="data-notice" role="status" hidden></div>
+      <div class="catalog-layout">
+        <aside id="filters" class="filters" aria-label="Auction filters">
+          <div class="filter-heading"><h2>Refine your finds</h2><button id="resetFilters" class="subtle-button">Reset</button><button id="closeFilters" class="icon-button mobile-only" aria-label="Close filters"><span data-icon="close"></span></button></div>
+          <div class="filter-block"><h3>Categories</h3><div id="categoryList" class="category-list"><span class="loading-categories">Loading categories…</span></div></div>
+          <div class="filter-block"><label class="filter-label" for="condition">Condition</label><select id="condition"><option value="">All conditions</option></select></div>
+          <div class="filter-block"><h3>Current bid</h3><div class="price-range"><label><span>Min $</span><input id="minPrice" type="number" min="0" step="1" placeholder="0" inputmode="decimal"></label><span class="range-dash">–</span><label><span>Max $</span><input id="maxPrice" type="number" min="0" step="1" placeholder="Any" inputmode="decimal"></label></div><p id="priceError" class="field-error" hidden>Maximum must be at least the minimum.</p></div>
+          <div class="filter-block"><label class="filter-label" for="savings">Below MSRP</label><select id="savings"><option value="0">Any amount</option><option value="25">25% or more</option><option value="50">50% or more</option><option value="75">75% or more</option><option value="90">90% or more</option></select></div>
+          <div class="filter-block"><label class="filter-label" for="location">Pickup location</label><select id="location"><option value="">All locations</option></select></div>
+          <label class="checkbox-label"><input id="showEnded" type="checkbox"><span>Include ended auctions</span></label>
+          <div class="sidebar-tip"><span data-icon="star"></span><p>Make it yours.<br><span>Star a find to save it to Favorites, or trash it to hide it. Both stay in this browser.</span></p></div>
+        </aside>
+        <div class="results-section" id="results" tabindex="-1">
+          <div class="results-toolbar"><div><p class="section-eyebrow" id="resultsEyebrow">THE GOOD STUFF</p><h2 id="resultsTitle">All auctions <span id="resultCount"></span></h2></div><div class="sort-controls"><button class="filter-toggle" id="openFilters" aria-controls="filters" aria-expanded="false"><span data-icon="sliders"></span> Filters<span class="filter-toggle-count" id="filterCount" hidden></span></button><label class="sr-only" for="sort">Sort auctions</label><select id="sort"><option value="ending">Ending soonest</option><option value="price-low">Bid: low to high</option><option value="price-high">Bid: high to low</option><option value="savings">Most below MSRP</option><option value="msrp">Highest MSRP</option><option value="title">Title: A to Z</option></select><div class="view-toggle" role="group" aria-label="Display style"><button id="gridView" class="active" aria-label="Grid view" aria-pressed="true"><span data-icon="grid"></span></button><button id="listView" aria-label="List view" aria-pressed="false"><span data-icon="list"></span></button></div></div></div>
+          <div class="quick-picks" role="group" aria-label="Quick picks"><span class="quick-label">Quick picks</span><button data-pick="soon" aria-pressed="false"><span data-icon="clock"></span> Ends within 1 hour</button><button data-pick="cheap" aria-pressed="false">Bid under $10</button><button data-pick="deal" aria-pressed="false">75%+ below MSRP</button><button data-pick="highmsrp" aria-pressed="false">MSRP $300+</button></div>
+          <div class="results-meta"><span id="showingText" role="status" aria-live="polite">Finding your next great auction…</span><button class="subtle-button" id="restoreAll" hidden>Restore all trashed items</button><button class="subtle-button" id="clearFavorites" hidden>Clear all favorites</button></div>
+          <div id="activeFilters" class="active-filters" aria-label="Active filters"></div>
+          <div id="auctionGrid" class="auction-grid" aria-busy="true"></div>
+          <div id="emptyState" class="empty-state" hidden><span data-icon="search" id="emptyIcon"></span><h3 id="emptyTitle">No finds just yet</h3><p id="emptyMessage"></p><button id="emptyAction" class="primary-button">Clear filters</button></div>
+          <div class="load-more-wrap"><button id="loadMore" class="load-more" hidden>Show more auctions <span data-icon="arrow-down"></span></button><p id="pageProgress"></p></div>
+        </div>
+      </div>
+    </section>
+    <section class="closing-note"><span data-icon="sparkles"></span><div><h2>The thrill is in the find.</h2><p>Discover here. Check the latest details and place your bid on sliBuy.</p></div><a href="https://www.slibuy.com" target="_blank" rel="noopener noreferrer">Explore sliBuy <span data-icon="external"></span></a></section>
+    </div>
+
+    <section id="wonView" class="won" aria-labelledby="wonTitle" hidden>
+      <div class="won-head">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="tiny-star">✳</span> YOUR SLIBUY HISTORY</p>
+          <h1 id="wonTitle" tabindex="-1">Items won. <span>Money spent.</span></h1>
+          <p class="intro-description">Every auction you’ve won, with totals taken from your sliBuy invoices.</p>
+        </div>
+        <div class="won-spend" id="wonSpend" hidden>
+          <p class="won-spend-label"><span id="wonSpendLabel">Total spent</span><label class="sr-only" for="wonPeriod">Time period</label><select id="wonPeriod"></select></p>
+          <strong id="wonTotal">—</strong>
+          <p id="wonTotalNote" role="status"></p>
+        </div>
+      </div>
+      <dl class="won-breakdown" id="wonBreakdown" hidden></dl>
+      <div id="wonToolbar" class="won-toolbar" hidden>
+        <div class="search-box"><span data-icon="search"></span><label class="sr-only" for="wonSearch">Search items won</label><input id="wonSearch" type="search" placeholder="Search titles, auction IDs, invoice numbers…" autocomplete="off"></div>
+        <button id="wonRefresh" class="refresh-button" title="Check sliBuy for new wins"><span data-icon="refresh"></span><span>Refresh</span></button>
+      </div>
+      <div id="wonNotice" class="data-notice error" role="alert" hidden></div>
+      <div id="wonList" class="won-list"></div>
+      <div id="wonEmpty" class="empty-state" hidden><span data-icon="receipt"></span><h3 id="wonEmptyTitle"></h3><p id="wonEmptyMessage"></p><button id="wonEmptyAction" class="primary-button"></button></div>
+      <div class="load-more-wrap"><button id="wonMore" class="load-more" hidden>Show older invoices <span data-icon="arrow-down"></span></button></div>
+    </section>
+  </main>
+  <footer class="wrap"><div class="footer-brand">the daily find<span>An independent auction explorer for sliBuy finds.</span></div><p>Live bids are read from sliBuy as you scroll. Fees and taxes may apply.<br>Schedules and auction details are subject to change on sliBuy.</p><a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1_wqWVF2aKz6cFcCUVI-Iro7cC7zhailawJb0n_1PpMw/edit?gid=1831520998" target="_blank" rel="noopener noreferrer">View source sheet <span data-icon="external"></span></a></footer>
+  <button id="backToTop" class="back-to-top" aria-label="Back to search" hidden><span data-icon="arrow-up"></span></button>
+  <div id="toast" class="toast" role="status" hidden><span id="toastMessage"></span><button id="undoButton">Undo</button><button id="dismissToast" aria-label="Dismiss notification"><span data-icon="close"></span></button></div>
+  <div id="filterBackdrop" class="filter-backdrop" hidden></div>
+  <dialog id="aboutDialog"><button id="closeAbout" class="icon-button dialog-close" aria-label="Close how it works"><span data-icon="close"></span></button><p class="eyebrow">MEET YOUR DAILY FIND</p><h2>A better way to browse.</h2><ol><li><strong>The scanner does the hunting.</strong><p>Your Google Sheet collects matching sliBuy auctions. This page reads that public data, then asks sliBuy for the live bid on each card you scroll to.</p></li><li><strong>You make it yours.</strong><p>Search, pick categories, and narrow the bids. Star a find to save it to Favorites; trash one to hide it. Both are kept in this browser only, and saved favorites stay listed even after they drop out of the next scan.</p></li><li><strong>Check the resale value.</strong><p>Resale check adds sliBuy’s fees and shipping or pickup tax to the bid, then estimates what you could make. Sign in to sliBuy for your exact shipping cost and your items won.</p></li><li><strong>Finish the hunt on sliBuy.</strong><p>Bidding and paying happen on sliBuy. Check the condition, pickup details and official end time there first.</p></li></ol><div class="dialog-note">The next-scan countdown targets 7 AM America/Chicago and adjusts for daylight saving time. The Google Apps Script scanner runs around that time and may finish later. This site checks the sheet every 5 minutes while open; it does not run the scanner.</div></dialog>
+  <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
+    <button id="closeAccount" class="icon-button dialog-close" aria-label="Close"><span data-icon="close"></span></button>
+    <div id="signedOutPanel">
+      <h2 id="accountTitle">Sign in to sliBuy</h2>
+      <p class="dialog-lead">Use your sliBuy account to see your exact shipping cost and the items you’ve won.</p>
+      <form id="signInForm">
+        <label class="rs-label" for="signInUser">Email or username</label>
+        <input class="rs-input" id="signInUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label class="rs-label" for="signInPassword">Password</label>
+        <div class="password-row"><input class="rs-input" id="signInPassword" type="password" autocomplete="current-password" required><button type="button" id="showPassword" class="subtle-button" aria-pressed="false">Show</button></div>
+        <p id="signInError" class="form-error" role="alert" hidden></p>
+        <button id="signInButton" class="primary-button wide">Sign in</button>
+      </form>
+      <p class="dialog-note">The Daily Find is separate from sliBuy. Your login is passed to sliBuy and the password isn’t saved. You stay signed in on this browser until sliBuy signs you out. <a href="https://www.slibuy.com/login/forgot_password" target="_blank" rel="noopener noreferrer">Forgot your password?</a></p>
+    </div>
+    <div id="signedInPanel" hidden>
+      <h2>Your sliBuy account</h2>
+      <p class="dialog-lead"><span id="accountName"></span> You’ll stay signed in on this browser until sliBuy signs you out.</p>
+      <div class="dialog-actions"><a id="wonFromAccount" class="primary-button" href="#won">See items won</a><button id="signOutButton" class="load-more">Sign out</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="invoiceDialog" class="invoice-dialog" aria-labelledby="invoiceTitle">
+    <button id="closeInvoice" class="icon-button dialog-close" aria-label="Close invoice"><span data-icon="close"></span></button>
+    <h2 id="invoiceTitle">Invoice</h2>
+    <div id="invoiceBody" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="resaleDialog" class="resale-dialog" aria-labelledby="rsTitle">
+    <header class="rs-head">
+      <img id="rsPhoto" alt="" referrerpolicy="no-referrer" hidden>
+      <div class="rs-head-text"><h2 id="rsTitle">Is it worth buying?</h2><p id="rsMeta"></p></div>
+      <button id="rsSettingsButton" class="header-pill" aria-expanded="false" aria-controls="rsSettings"><span data-icon="sliders"></span><span class="header-pill-label">Settings</span></button>
+      <button id="closeResale" class="icon-button" aria-label="Close resale check"><span data-icon="close"></span></button>
+    </header>
+    <div class="rs-scroll" id="rsScroll">
+      <form id="rsLookup" class="rs-lookup">
+        <label class="rs-label" for="rsLookupId">Auction ID or sliBuy link</label>
+        <div><input class="rs-input" id="rsLookupId" type="text" placeholder="5992987" autocomplete="off"><button class="primary-button" id="rsLookupButton">Look it up</button></div>
+        <p id="rsLookupError" class="form-error" role="alert" hidden></p>
+      </form>
+      <section id="rsSettings" class="rs-settings" aria-label="Resale settings" hidden>
+        <div class="rs-fields three">
+          <div><label class="rs-label" for="rsRent">Storage rent ($ per month)</label><input class="rs-input" id="rsRent" type="number" min="0" step="1" inputmode="decimal" placeholder="Not set"></div>
+          <div><label class="rs-label" for="rsSqft">Square footage</label><input class="rs-input" id="rsSqft" type="number" min="0" step="1" inputmode="decimal" placeholder="Not set"></div>
+          <div><label class="rs-label" for="rsHolding">Cost of holding money in inventory (% per month)</label><input class="rs-input" id="rsHolding" type="number" min="0" max="100" step="0.25" inputmode="decimal"></div>
+          <p class="rs-help" id="rsRentNote"></p>
+          <p class="rs-help">Money spent on unsold items can't be used to buy other inventory. This helps account for that.</p>
+        </div>
+      </section>
+      <div class="rs-layout">
+        <form id="rsForm" autocomplete="off">
+          <h3>The item and its price</h3>
+          <div class="rs-fields">
+            <div class="full"><label class="rs-label" for="rsName">What is the item?</label><input class="rs-input" id="rsName" type="text" maxlength="200"></div>
+            <fieldset class="full rs-method"><legend class="rs-label">How will you get it?</legend>
+              <label><input type="radio" name="rsMethod" value="shipping"><span><span data-icon="truck"></span> Shipping</span></label>
+              <label><input type="radio" name="rsMethod" value="pickup"><span><span data-icon="pin"></span> Local pickup</span></label>
+            </fieldset>
+            <div><label class="rs-label" for="rsBid">Current auction bid ($)</label><input class="rs-input" id="rsBid" type="number" min="0" step="1" inputmode="decimal"><p class="rs-help" id="rsBidNote"></p></div>
+            <div><span class="rs-label" id="rsExtraLabel">Extra cost to get it ($)</span><output class="rs-input rs-output" id="rsExtra" aria-labelledby="rsExtraLabel"></output></div>
+            <div class="full rs-costs">
+              <div class="rs-cost" id="rsShipRow"><label for="rsShip"><span id="rsShipLabel">Shipping fee</span></label><span class="rs-cost-input" id="rsShipInput">$<input id="rsShip" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></span><b id="rsShipZero" hidden>$0</b></div>
+              <p class="rs-ship-note" id="rsShipNote" role="status"></p>
+              <div class="rs-cost" id="rsTaxRow"><span id="rsTaxLabel"></span><b id="rsTax"></b></div>
+              <div class="rs-cost"><span id="rsPremiumLabel"></span><b id="rsPremium"></b></div>
+              <div class="rs-cost"><span>Lot fee</span><b id="rsLot"></b></div>
+            </div>
+            <div class="tall"><label class="rs-label" for="rsPrice">What could you sell it for? ($)</label><input class="rs-input" id="rsPrice" type="number" min="0" step="0.01" inputmode="decimal"><p class="rs-help" id="rsPriceNote"></p></div>
+            <div class="tall"><label class="rs-label" for="rsQuick">If you need it gone, how much can you get? ($)</label><input class="rs-input" id="rsQuick" type="number" min="0" step="0.01" inputmode="decimal"><p class="rs-help" id="rsQuickNote"></p></div>
+            <div class="full"><label class="rs-label" for="rsGoal">Expected Profit ($)</label><input class="rs-input" id="rsGoal" type="number" step="0.01" inputmode="decimal"><p class="rs-help" id="rsGoalNote"></p></div>
+          </div>
+          <h3>How easily will it sell?</h3>
+          <div class="rs-fields">
+            <div class="full"><label class="rs-label" for="rsDemand">How many people would want this?</label><select class="rs-input" id="rsDemand"><option value="0.40">Lots of buyers (sells quickly)</option><option value="0.20" selected>Some buyers (average)</option><option value="0.08">Not many buyers (niche)</option><option value="0.03">Very few buyers (very niche)</option></select><p class="rs-help">A starting guess, not market data.</p></div>
+            <div><label class="rs-label" for="rsSeason">When do people buy it?</label><select class="rs-input" id="rsSeason"><option value="all">All year</option><option value="summer">Mostly summer</option><option value="winter">Mostly winter</option><option value="holiday">Mostly for the holidays</option></select></div>
+            <div><label class="rs-label" for="rsStart">When will you list it?</label><select class="rs-input" id="rsStart"></select></div>
+            <div class="full"><label class="rs-label" for="rsReady">How sure are you it’s ready to sell?</label><select class="rs-input" id="rsReady"><option value="0.98">I tested it and it works</option><option value="0.92">New / unopened, not tested</option><option value="0.70" selected>Looks okay, but I haven’t tested it</option><option value="0.25">It has a known problem</option></select></div>
+            <div class="full"><label class="rs-label" for="rsSize">How much space will it take?</label><select class="rs-input" id="rsSize"><option value="small">Small: fits in a drawer or box</option><option value="medium" selected>Medium: takes up a shelf</option><option value="large">Large: takes up floor space</option><option value="huge">Huge: pallet / large furniture</option></select><p class="rs-help" id="rsStorageNote"></p></div>
+          </div>
+          <details id="rsSalesDetails"><summary>I have sales numbers for similar items</summary>
+            <p class="rs-help">If you know how many similar items were listed and sold in the last month, use those instead of guessing. Compare items priced about the same as yours.</p>
+            <label class="checkbox-label"><input id="rsUseSales" type="checkbox"><span>Use sales numbers instead of the guess above</span></label>
+            <div class="rs-fields" id="rsSalesNumbers" hidden>
+              <div><label class="rs-label" for="rsListed">Similar items for sale</label><input class="rs-input" id="rsListed" type="number" min="1" step="1" value="50" inputmode="numeric"></div>
+              <div><label class="rs-label" for="rsSold">How many sold last month?</label><input class="rs-input" id="rsSold" type="number" min="0" step="1" value="10" inputmode="numeric"></div>
+              <p class="rs-help full" id="rsSalesNote"></p>
+            </div>
+          </details>
+          <h3>Your time and selling costs</h3>
+          <div class="rs-fields three">
+            <div><label class="rs-label" for="rsDeadline">How long can you keep it?</label><select class="rs-input" id="rsDeadline"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="4">4 months</option><option value="5">5 months</option><option value="6" selected>6 months</option><option value="9">9 months</option><option value="12">12 months</option><option value="18">18 months</option><option value="24">24 months</option></select></div>
+            <div><label class="rs-label" for="rsFee">Selling fees (%)</label><input class="rs-input" id="rsFee" type="number" min="0" max="100" step="0.5" value="13" inputmode="decimal"></div>
+            <div><label class="rs-label" for="rsShipOut">Shipping to your buyer ($)</label><input class="rs-input" id="rsShipOut" type="number" min="0" step="0.01" value="12" inputmode="decimal"></div>
+          </div>
+          <details id="rsCompare"><summary>Would a different selling price work better?</summary>
+            <div class="rs-fields">
+              <div><label class="rs-label" for="rsAltPrice">Other selling price ($)</label><input class="rs-input" id="rsAltPrice" type="number" min="0" step="1" inputmode="decimal"></div>
+              <div><label class="rs-label" for="rsAltDemand">How fast at that price?</label><select class="rs-input" id="rsAltDemand"><option value="0.40" selected>Quickly</option><option value="0.20">Average</option><option value="0.08">Slowly</option><option value="0.03">Very slowly</option></select></div>
+            </div>
+            <div id="rsCompareResult" class="rs-compare" aria-live="polite"></div>
+          </details>
+        </form>
+        <section class="rs-result" id="rsResult" aria-label="Resale estimate">
+          <div class="rs-verdict"><h3>Is it a good deal?</h3><span class="rs-status" id="rsStatus" role="status"></span></div>
+          <p class="rs-caption">Money you could make <span>(estimated)</span></p>
+          <strong class="rs-profit" id="rsProfit">—</strong>
+          <p class="rs-help">After selling fees and holding costs, with the chance it doesn’t sell counted in.</p>
+          <div class="rs-max" id="rsMaxBox"><span id="rsMaxLabel">Highest bid before you lose money</span><strong id="rsMax">—</strong><p id="rsMaxNote"></p></div>
+          <p class="rs-decision" id="rsDecision"></p>
+          <dl class="rs-metrics">
+            <div><dt>Chance it sells in time</dt><dd id="rsChance">—</dd></div>
+            <div><dt>How long it might sit</dt><dd id="rsHeld">—</dd></div>
+            <div><dt>Profit each month</dt><dd id="rsPerMonth">—</dd></div>
+            <div><dt>Profit per space / month</dt><dd id="rsPerSpace">—</dd></div>
+          </dl>
+          <h4>Which months are easier to sell in?</h4>
+          <div class="rs-bars" id="rsBars"></div>
+          <details><summary>Where does the money go?</summary>
+            <table><tbody>
+              <tr><td>Winning bid</td><td id="rsLineBid"></td></tr>
+              <tr><td>Extra cost to get it</td><td id="rsLineExtra"></td></tr>
+              <tr><td>Money from sales (average)</td><td id="rsLineSales"></td></tr>
+              <tr><td>Money if you clear it out (average)</td><td id="rsLineClear"></td></tr>
+              <tr id="rsLineStoreRow"><td>Storage</td><td id="rsLineStore"></td></tr>
+              <tr><td>Holding money in inventory</td><td id="rsLineHolding"></td></tr>
+              <tr><th scope="row">Money you could make</th><td id="rsLineProfit"></td></tr>
+            </tbody></table>
+            <p class="rs-help" id="rsReturn"></p>
+          </details>
+          <div class="rs-actions"><button type="button" id="rsCopy" class="primary-button">Copy summary</button><button type="button" id="rsReset" class="load-more">Start over</button><button type="button" id="rsPrint" class="load-more"><span data-icon="print"></span> Print</button></div>
+          <p class="rs-help">A guide, not a guarantee. Sale speed and condition are guesses.</p>
+        </section>
+      </div>
+    </div>
+    <button type="button" class="rs-bar" id="rsBar" aria-label="See the full estimate"><span><small id="rsBarStatus"></small><b id="rsBarProfit"></b></span><span><small id="rsBarMaxLabel">Break-even bid</small><b id="rsBarMax"></b></span><span data-icon="arrow-down"></span></button>
+  </dialog>
+  <noscript><div class="noscript">Please enable JavaScript to load auctions from the public Google Sheet.</div></noscript>
+</body>
+</html>
