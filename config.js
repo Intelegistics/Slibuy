@@ -19,6 +19,13 @@ export const CONFIG = {
     pickupTax: 0.09,      // Local pickup only, on the bid.
     sellAtMsrp: 0.65,     // "What could you sell it for?"
     clearAtMsrp: 0.45,    // "If you need it gone, how much can you get?"
-    promisingReturn: 0.25 // "Looks promising" needs at least this much back on the money put in.
+    promisingReturn: 0.25, // "Looks promising" needs at least this much back on the money put in.
+    // Where you resell. `fee` is the marketplace's cut in percent; `shipOut` is a starting guess for shipping to your buyer.
+    channels: {
+      facebookLocal: { label: 'Facebook Marketplace, local pickup', fee: 0, shipOut: 0 },
+      facebookShipped: { label: 'Facebook Marketplace, shipped', fee: 10, shipOut: 12 },
+      ebay: { label: 'eBay', fee: 13.6, shipOut: 12 }
+    },
+    channel: 'facebookLocal'
   }
 };

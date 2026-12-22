@@ -42,21 +42,46 @@ export function parseSearch(html, id) {
   };
 }
 
-/** The auction page as a signed-in member sees it: next bid, and what sliBuy's own page sends for a rate. */
+/** The auction page: photos, notes, bid rules, and what sliBuy's own page sends for a shipping rate. */
 export function parseDetails(html) {
   const call = pick(html, /function popbuyergetrate\(\)\s*\{([\s\S]*?)\$\.ajax/);
   const field = name => decode(pick(call, new RegExp(`\\b${name}\\s*:\\s*'([^']*)'`)));
+  const input = name => amount(pick(html, new RegExp(`id="${name}" value="([^"]*)"`)));
   const rate = { weight: field('weight'), length: field('length'), width: field('width'), height: field('height'), authship: field('authship'), fromPostalCode: field('fromPostalCode') };
+  const block = heading => pick(html, new RegExp(`class="ct_headt[^>]*>\\s*${heading}:?\\s*</div>([\\s\\S]*?)</div>`));
+  const label = text(pick(html, /class="plbl ajaxabcls[^>]*>([^<]*)/)).replace(/:$/, '');
+  const end = isoDate(pick(html, /targetDateq\['\d+'\]\s*=\s*new Date\('([^']+)'\)/));
+  const notice = text(pick(html, /class="notifybid_\d+[^"]*"\s*>([\s\S]*?)<div class="plbl">\s*Item Condition/));
+  const member = pick(html, /function popbuyergetrate\(\)\s*\{\s*if\('(\d*)'/);
   return {
-    member: pick(html, /function popbuyergetrate\(\)\s*\{\s*if\('(\d*)'/),
-    zip: pick(call, /&&\s*'(\d{5})[^']*'\s*!=\s*''/),
-    price: amount(pick(html, /class="pric_l[^"]*cbidyn[^"]*">([^<]*)/)),
-    nextBid: amount(pick(html, /id="realtime_nbid" value="([^"]*)"/)),
-    bids: amount(pick(html, />\s*(\d+)\s*Bids?\s*<\/a>/)),
+    member, zip: pick(call, /&&\s*'(\d{5})[^']*'\s*!=\s*''/),
+    price: amount(pick(html, /class="pric_l[^"]*cbidyn[^"]*">([^<]*)/)), priceLabel: label || 'Current Price',
+    nextBid: amount(pick(html, /data-parsley-min="([^"]*)"/)) ?? input('realtime_nbid'), formNextBid: input('realtime_nbid'), increment: input('testbid_incre'), startPrice: input('spc_startp'),
+    bids: amount(pick(html, />\s*(\d+)\s*Bids?\s*<\/a>/)), end,
+    ended: /sold|final|winning/i.test(label) || (end ? Date.parse(end) <= Date.now() : false),
+    title: text(pick(html, /class="project_title[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>/)),
+    condition: text(pick(html, /Item Condition:\s*<\/div>\s*<div[^>]*>\s*<span[^>]*>([^<]*)/)),
+    location: text(block('Location')), notes: text(block('Auction Notes')),
+    ships: /shipping:/i.test(block('Retrieval Options')), pickup: /local pick/i.test(block('Retrieval Options')),
+    plusOnly: /<\/i>\s*Members<\/span>/.test(html),
+    images: [...new Set([...pick(html, /class="carousel-inner main_img">([\s\S]*?)id="thumbcarousel"/).matchAll(/src="(https:[^"]+\/newslibuy\/product\/[^"]+)"/g)].map(match => decode(match[1])))],
+    terms: [...html.matchAll(/<a href="#(\w+)" data-toggle="tab">([^<]+)<\/a>/g)].map(([, id, name]) => ({
+      name: text(name),
+      lines: (new RegExp(`id="${id}">([\\s\\S]*?)</div>`).exec(html)?.[1] || '').split(/<\/p>/).map(text).filter(Boolean)
+    })).filter(term => term.lines.length),
+    open: /id="submitBit"/.test(html) && !/if\('suspended'\s*==\s*"suspended"\)/.test(html),
+    mine: input(`bidornot_${member || '0'}`) || 0,
+    standing: /you.?re winning/i.test(notice) ? 'winning' : /you.?re losing|outbid/i.test(notice) ? 'outbid' : '',
     rate: Number(rate.weight) > 0 && rate.authship ? rate : null,
     size: Number(rate.length) > 0 && Number(rate.width) > 0 ? { length: Number(rate.length), width: Number(rate.width), height: Number(rate.height), weight: Number(rate.weight) } : null
   };
 }
+
+/** Everything about an auction that is safe to send to the browser. The carrier key in `rate` never is. */
+export const publicDetails = ({ rate, startPrice, formNextBid, ...details }) => details;
+
+/** sliBuy's own words for a bid it turned down. */
+export const plainText = text;
 
 /** Who is signed in, from any dashboard page. */
 export function parseAccount(html) {

@@ -1,10 +1,12 @@
-/** Read-only client for www.slibuy.com. There is deliberately no bidding or payment call here. */
+/** Client for www.slibuy.com. The only call that changes anything there is the bid in place-bid.js. */
 import { clearedCookie, readSession, sessionCookie } from './session.js';
 
 export const ORIGIN = 'https://www.slibuy.com';
 
 export class SignedOut extends Error {}
 export class SliBuyError extends Error {}
+/** sliBuy was not asked to do it, or said no. Nothing happened. */
+export class Refused extends Error { constructor(message, detail = {}) { super(message); this.detail = detail; } }
 
 export function json(data, { status = 200, cache = 'private, no-store', cookie } = {}) {
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': cache });
@@ -38,7 +40,7 @@ const cookieHeader = jar => Object.entries(jar)
  * One request to sliBuy. `jar` is the visitor's cookie jar, or null for a public page.
  * sliBuy answers a signed-out visitor with a redirect to its login page (/log/1).
  */
-export async function slibuy(path, { request, jar = null, form, method = form ? 'POST' : 'GET', ajax = true, headersOnly = false } = {}) {
+export async function slibuy(path, { request, jar = null, form, method = form ? 'POST' : 'GET', ajax = true, headersOnly = false, timeout = 25000 } = {}) {
   const headers = {
     accept: ajax ? 'application/json, text/javascript, */*; q=0.01' : 'text/html,application/xhtml+xml',
     'accept-language': 'en-US,en;q=0.9',
@@ -51,7 +53,7 @@ export async function slibuy(path, { request, jar = null, form, method = form ? 
   let response;
   try {
     response = await fetch(ORIGIN + path, {
-      method, headers, redirect: 'manual', signal: AbortSignal.timeout(25000),
+      method, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout),
       body: form ? new URLSearchParams(form) : undefined
     });
   } catch { throw new SliBuyError('sliBuy did not answer. Try again in a moment.'); }
@@ -73,6 +75,7 @@ export function fragment(body) {
 
 export function failure(error) {
   if (error instanceof SignedOut) return json({ error: 'signed_out', message: 'sliBuy signed you out. Sign in again to continue.' }, { status: 401, cookie: clearedCookie });
+  if (error instanceof Refused) return json({ error: 'refused', message: error.message, ...error.detail }, { status: 409 });
   if (error instanceof SliBuyError) return json({ error: 'slibuy', message: error.message }, { status: 502 });
   console.error(error);
   return json({ error: 'server', message: 'Something went wrong on this site. Try again.' }, { status: 500 });

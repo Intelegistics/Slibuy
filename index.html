@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f36921">
+  <meta name="theme-color" content="#0f141b">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="Discover factory-sealed auctions and high-value finds from your sliBuy scanner. See live bids, check resale value, and track what you’ve won.">
-  <title>The Daily Find · sliBuy Auction Explorer</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>The Daily Find | Intelegistics</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/exo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -14,7 +18,7 @@
   <a class="skip-link" href="#results">Skip to auctions</a>
   <header class="site-header">
     <div class="header-inner wrap">
-      <a href="./" class="brand" aria-label="sliBuy The Daily Find home"><img src="assets/slibuy.png" alt="sliBuy" width="100" height="40"><span class="brand-divider"></span><span class="brand-title">the daily find<span>AUCTION EXPLORER</span></span></a>
+      <a href="./" class="brand" aria-label="Intelegistics, The Daily Find home"><img src="assets/logo.png" alt="Intelegistics" width="161" height="52"><span class="brand-title">The Daily Find</span></a>
       <nav aria-label="Main navigation"><a id="navBrowse" class="nav-active" href="#browse">Browse auctions</a><a id="navWon" href="#won">Items won</a><button id="navResale" class="text-button">Resale check</button><button id="aboutButton" class="text-button">How it works</button></nav>
       <div class="header-actions">
         <button class="header-pill header-favorites" id="headerFavorites" title="Your saved favorites"><span data-icon="star"></span><span class="header-pill-label">Favorites</span><span class="count" id="headerFavoritesCount">0</span></button>
@@ -25,9 +29,9 @@
   </header>
   <main class="wrap">
     <div id="browseView">
-    <section class="intro" aria-labelledby="heroTitle">
+    <section class="intro page-hero" aria-labelledby="heroTitle">
       <div class="intro-copy">
-        <p class="eyebrow"><span class="tiny-star">✳</span> LESS SCROLLING. MORE DISCOVERING.</p>
+        <p class="eyebrow">sliBuy auction explorer</p>
         <h1 id="heroTitle">Big finds. <span>Small bids.</span></h1>
         <p class="intro-description">Factory-sealed favorites and high-value surprises from your daily sliBuy scan, with live bids and a quick check on what each one could resell for.</p>
       </div>
@@ -72,13 +76,13 @@
         </div>
       </div>
     </section>
-    <section class="closing-note"><span data-icon="sparkles"></span><div><h2>The thrill is in the find.</h2><p>Discover here. Check the latest details and place your bid on sliBuy.</p></div><a href="https://www.slibuy.com" target="_blank" rel="noopener noreferrer">Explore sliBuy <span data-icon="external"></span></a></section>
+    <section class="closing-note"><div><h2>The thrill is in <span class="text-red">the find.</span></h2><p>Check the live bid, see what it could resell for, and bid without leaving the page.</p></div><a class="load-more" href="https://www.slibuy.com" target="_blank" rel="noopener noreferrer">Explore sliBuy <span data-icon="external"></span></a></section>
     </div>
 
     <section id="wonView" class="won" aria-labelledby="wonTitle" hidden>
-      <div class="won-head">
+      <div class="won-head page-hero">
         <div class="intro-copy">
-          <p class="eyebrow"><span class="tiny-star">✳</span> YOUR SLIBUY HISTORY</p>
+          <p class="eyebrow">Your sliBuy history</p>
           <h1 id="wonTitle" tabindex="-1">Items won. <span>Money spent.</span></h1>
           <p class="intro-description">Every auction you’ve won, with totals taken from your sliBuy invoices.</p>
         </div>
@@ -99,16 +103,23 @@
       <div class="load-more-wrap"><button id="wonMore" class="load-more" hidden>Show older invoices <span data-icon="arrow-down"></span></button></div>
     </section>
   </main>
-  <footer class="wrap"><div class="footer-brand">the daily find<span>An independent auction explorer for sliBuy finds.</span></div><p>Live bids are read from sliBuy as you scroll. Fees and taxes may apply.<br>Schedules and auction details are subject to change on sliBuy.</p><a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1_wqWVF2aKz6cFcCUVI-Iro7cC7zhailawJb0n_1PpMw/edit?gid=1831520998" target="_blank" rel="noopener noreferrer">View source sheet <span data-icon="external"></span></a></footer>
+  <footer class="site-footer"><div class="wrap">
+    <div class="footer-main">
+      <div class="footer-brand"><a href="https://www.intelegistics.com" target="_blank" rel="noopener noreferrer"><img src="assets/logo.png" alt="Intelegistics" width="149" height="48" loading="lazy"></a><p>Reverse logistics, asset recovery, and secondary-market programs.</p></div>
+      <ul><li><a href="https://www.intelegistics.com" target="_blank" rel="noopener noreferrer">Intelegistics.com</a></li><li><a href="https://www.intelegistics.com/contact" target="_blank" rel="noopener noreferrer">Contact us</a></li><li><a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1_wqWVF2aKz6cFcCUVI-Iro7cC7zhailawJb0n_1PpMw/edit?gid=1831520998" target="_blank" rel="noopener noreferrer">Source sheet</a></li></ul>
+      <p class="footer-fine">Live bids are read from sliBuy as you scroll. Fees and taxes may apply, and auction details can change on sliBuy. The Daily Find is not run by sliBuy.</p>
+    </div>
+    <p class="footer-bottom">&copy; 2026 Intelegistics, Inc. All rights reserved.</p>
+  </div></footer>
   <button id="backToTop" class="back-to-top" aria-label="Back to search" hidden><span data-icon="arrow-up"></span></button>
   <div id="toast" class="toast" role="status" hidden><span id="toastMessage"></span><button id="undoButton">Undo</button><button id="dismissToast" aria-label="Dismiss notification"><span data-icon="close"></span></button></div>
   <div id="filterBackdrop" class="filter-backdrop" hidden></div>
-  <dialog id="aboutDialog"><button id="closeAbout" class="icon-button dialog-close" aria-label="Close how it works"><span data-icon="close"></span></button><p class="eyebrow">MEET YOUR DAILY FIND</p><h2>A better way to browse.</h2><ol><li><strong>The scanner does the hunting.</strong><p>Your Google Sheet collects matching sliBuy auctions. This page reads that public data, then asks sliBuy for the live bid on each card you scroll to.</p></li><li><strong>You make it yours.</strong><p>Search, pick categories, and narrow the bids. Star a find to save it to Favorites; trash one to hide it. Both are kept in this browser only, and saved favorites stay listed even after they drop out of the next scan.</p></li><li><strong>Check the resale value.</strong><p>Resale check adds sliBuy’s fees and shipping or pickup tax to the bid, then estimates what you could make. Sign in to sliBuy for your exact shipping cost and your items won.</p></li><li><strong>Finish the hunt on sliBuy.</strong><p>Bidding and paying happen on sliBuy. Check the condition, pickup details and official end time there first.</p></li></ol><div class="dialog-note">The next-scan countdown targets 7 AM America/Chicago and adjusts for daylight saving time. The Google Apps Script scanner runs around that time and may finish later. This site checks the sheet every 5 minutes while open; it does not run the scanner.</div></dialog>
+  <dialog id="aboutDialog"><button id="closeAbout" class="icon-button dialog-close" aria-label="Close how it works"><span data-icon="close"></span></button><p class="eyebrow">Meet The Daily Find</p><h2>A better way to browse.</h2><ol><li><strong>The scanner does the hunting.</strong><p>Your Google Sheet collects matching sliBuy auctions. This page reads that public data, then asks sliBuy for the live bid on each card you scroll to.</p></li><li><strong>You make it yours.</strong><p>Search, pick categories, and narrow the bids. Star a find to save it to Favorites; trash one to hide it. Both are kept in this browser only, and saved favorites stay listed even after they drop out of the next scan.</p></li><li><strong>Check the resale value.</strong><p>Resale check adds sliBuy’s fees and shipping or pickup tax to the bid, then estimates what you could make. Sign in to sliBuy for your exact shipping cost, bidding and items won.</p></li><li><strong>Bid from here.</strong><p>Click an item’s name for its photos, notes and live bid, then place your bid. It goes to sliBuy under your account. Paying and pickup still happen on sliBuy.</p></li></ol><div class="dialog-note">The next-scan countdown targets 7 AM America/Chicago and adjusts for daylight saving time. The Google Apps Script scanner runs around that time and may finish later. This site checks the sheet every 5 minutes while open; it does not run the scanner.</div></dialog>
   <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
     <button id="closeAccount" class="icon-button dialog-close" aria-label="Close"><span data-icon="close"></span></button>
     <div id="signedOutPanel">
       <h2 id="accountTitle">Sign in to sliBuy</h2>
-      <p class="dialog-lead">Use your sliBuy account to see your exact shipping cost and the items you’ve won.</p>
+      <p class="dialog-lead">Use your sliBuy account to bid, see your exact shipping cost, and track what you’ve won.</p>
       <form id="signInForm">
         <label class="rs-label" for="signInUser">Email or username</label>
         <input class="rs-input" id="signInUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -117,7 +128,7 @@
         <p id="signInError" class="form-error" role="alert" hidden></p>
         <button id="signInButton" class="primary-button wide">Sign in</button>
       </form>
-      <p class="dialog-note">The Daily Find is separate from sliBuy. Your login is passed to sliBuy and the password isn’t saved. You stay signed in on this browser until sliBuy signs you out. <a href="https://www.slibuy.com/login/forgot_password" target="_blank" rel="noopener noreferrer">Forgot your password?</a></p>
+      <p class="dialog-note">The Daily Find is an Intelegistics tool, separate from sliBuy. Your login is passed to sliBuy and the password isn’t saved. You stay signed in on this browser until sliBuy signs you out. <a href="https://www.slibuy.com/login/forgot_password" target="_blank" rel="noopener noreferrer">Forgot your password?</a></p>
     </div>
     <div id="signedInPanel" hidden>
       <h2>Your sliBuy account</h2>
@@ -130,6 +141,59 @@
     <button id="closeInvoice" class="icon-button dialog-close" aria-label="Close invoice"><span data-icon="close"></span></button>
     <h2 id="invoiceTitle">Invoice</h2>
     <div id="invoiceBody" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="itemDialog" class="resale-dialog item-dialog" aria-labelledby="itTitle">
+    <header class="rs-head">
+      <div class="rs-head-text"><h2 id="itTitle"></h2><p id="itMeta"></p></div>
+      <a id="itLink" class="header-pill" target="_blank" rel="noopener noreferrer"><span class="header-pill-label">View on sliBuy</span><span data-icon="external"></span></a>
+      <button id="closeItem" class="icon-button" aria-label="Close item"><span data-icon="close"></span></button>
+    </header>
+    <div class="rs-scroll" id="itScroll"><div class="it-layout">
+      <div class="it-column">
+      <section class="it-media" aria-label="Photos">
+        <div class="it-photo"><img id="itPhoto" alt="" referrerpolicy="no-referrer" hidden><span id="itNoPhoto" class="placeholder-image"><span data-icon="box"></span><span>Photo unavailable</span></span></div>
+        <div class="it-thumbs" id="itThumbs"></div>
+      </section>
+      <section class="it-info" aria-label="Item details">
+        <h3>Auction notes</h3><p id="itNotes"></p>
+        <dl class="it-facts" id="itFacts"></dl>
+        <h3 id="itTermsTitle" hidden>sliBuy’s terms</h3><div id="itTerms"></div>
+      </section>
+      </div>
+      <div class="it-column">
+      <section class="it-bid" id="itBid" aria-label="Bidding">
+        <div class="it-price"><p><span id="itPriceLabel">Current bid</span><strong id="itPrice">—</strong></p><p><span id="itBids"></span><b id="itTime"></b></p></div>
+        <p id="itStanding" class="it-standing" role="status" hidden></p>
+        <p id="itProblem" class="form-error" hidden></p>
+        <p id="itEnded" class="rs-help" hidden>This auction is over.</p>
+        <form id="itForm" autocomplete="off" novalidate><div id="itEdit">
+          <fieldset class="rs-method"><legend class="rs-label">How will you get it?</legend>
+            <label><input type="radio" name="itMethod" value="shipping"><span><span data-icon="truck"></span> Shipping</span></label>
+            <label><input type="radio" name="itMethod" value="pickup"><span><span data-icon="pin"></span> Local pickup</span></label>
+          </fieldset>
+          <div id="itAmountRow"><label class="rs-label" for="itAmount">Your bid ($)</label><div class="it-amount"><input class="rs-input" id="itAmount" type="number" step="1" inputmode="numeric"><button class="primary-button" id="itReview">Review bid</button></div><p class="rs-help" id="itAmountNote"></p></div>
+          <p id="itError" class="form-error" role="alert" hidden></p>
+          <button type="button" id="itSignIn" class="primary-button wide" hidden>Sign in to bid</button>
+          <h3 id="itCostTitle" class="it-cost-title"></h3><dl class="it-cost" id="itCost"></dl><p class="rs-help" id="itShipNote" hidden></p>
+        </div></form>
+        <div id="itConfirm" class="it-confirm" hidden>
+          <h3 id="itConfirmTitle" tabindex="-1"></h3><dl class="it-cost" id="itConfirmCost"></dl><ul id="itConfirmNotes"></ul>
+          <div class="dialog-actions"><button type="button" id="itPlace" class="primary-button"></button><button type="button" id="itBack" class="load-more">Go back</button></div>
+        </div>
+        <div id="itOutcome" class="it-outcome" role="status" hidden><h3 id="itOutcomeTitle" tabindex="-1"></h3><p id="itOutcomeText"></p><div class="dialog-actions" id="itOutcomeActions"></div></div>
+      </section>
+      <section class="it-deal" aria-label="Resale estimate">
+        <div class="rs-verdict"><h3>Is it a good deal?</h3><span class="rs-status" id="itStatus"></span></div>
+        <p class="rs-caption">Money you could make <span>(estimated)</span></p>
+        <strong class="rs-profit" id="itProfit">—</strong>
+        <p class="rs-help">After selling fees and holding costs, with the chance it doesn’t sell counted in.</p>
+        <div class="rs-max" id="itMaxBox"><span id="itMaxLabel"></span><strong id="itMax">—</strong><p id="itMaxNote"></p></div>
+        <p class="rs-decision" id="itAdvice"></p>
+        <button type="button" id="itResale" class="load-more">Change these numbers</button>
+      </section>
+      </div>
+    </div></div>
   </dialog>
 
   <dialog id="resaleDialog" class="resale-dialog" aria-labelledby="rsTitle">
@@ -195,9 +259,10 @@
           </details>
           <h3>Your time and selling costs</h3>
           <div class="rs-fields three">
+            <div class="full"><label class="rs-label" for="rsChannel">Where will you sell it?</label><select class="rs-input" id="rsChannel"></select></div>
             <div><label class="rs-label" for="rsDeadline">How long can you keep it?</label><select class="rs-input" id="rsDeadline"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="4">4 months</option><option value="5">5 months</option><option value="6" selected>6 months</option><option value="9">9 months</option><option value="12">12 months</option><option value="18">18 months</option><option value="24">24 months</option></select></div>
-            <div><label class="rs-label" for="rsFee">Selling fees (%)</label><input class="rs-input" id="rsFee" type="number" min="0" max="100" step="0.5" value="13" inputmode="decimal"></div>
-            <div><label class="rs-label" for="rsShipOut">Shipping to your buyer ($)</label><input class="rs-input" id="rsShipOut" type="number" min="0" step="0.01" value="12" inputmode="decimal"></div>
+            <div><label class="rs-label" for="rsFee">Selling fees (%)</label><input class="rs-input" id="rsFee" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+            <div><label class="rs-label" for="rsShipOut">Shipping to your buyer ($)</label><input class="rs-input" id="rsShipOut" type="number" min="0" step="0.01" inputmode="decimal"></div>
           </div>
           <details id="rsCompare"><summary>Would a different selling price work better?</summary>
             <div class="rs-fields">
@@ -208,11 +273,13 @@
           </details>
         </form>
         <section class="rs-result" id="rsResult" aria-label="Resale estimate">
+          <div class="rs-headline">
           <div class="rs-verdict"><h3>Is it a good deal?</h3><span class="rs-status" id="rsStatus" role="status"></span></div>
           <p class="rs-caption">Money you could make <span>(estimated)</span></p>
           <strong class="rs-profit" id="rsProfit">—</strong>
           <p class="rs-help">After selling fees and holding costs, with the chance it doesn’t sell counted in.</p>
           <div class="rs-max" id="rsMaxBox"><span id="rsMaxLabel">Highest bid before you lose money</span><strong id="rsMax">—</strong><p id="rsMaxNote"></p></div>
+          </div>
           <p class="rs-decision" id="rsDecision"></p>
           <dl class="rs-metrics">
             <div><dt>Chance it sells in time</dt><dd id="rsChance">—</dd></div>
@@ -234,7 +301,7 @@
             </tbody></table>
             <p class="rs-help" id="rsReturn"></p>
           </details>
-          <div class="rs-actions"><button type="button" id="rsCopy" class="primary-button">Copy summary</button><button type="button" id="rsReset" class="load-more">Start over</button><button type="button" id="rsPrint" class="load-more"><span data-icon="print"></span> Print</button></div>
+          <div class="rs-actions"><button type="button" id="rsView" class="primary-button">View and bid</button><button type="button" id="rsCopy" class="load-more">Copy summary</button><button type="button" id="rsReset" class="load-more">Start over</button><button type="button" id="rsPrint" class="load-more"><span data-icon="print"></span> Print</button></div>
           <p class="rs-help">A guide, not a guarantee. Sale speed and condition are guesses.</p>
         </section>
       </div>

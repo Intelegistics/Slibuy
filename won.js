@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { $, closeOnBackdrop, currency, dateOnly, esc, icon, pool, readStore, writeStore } from './ui.js';
 import { account, accountEvents, accountReady, api, openAccount } from './account.js';
+import { openItem } from './item.js';
 
 const RATES = CONFIG.resale, PAGE = 20;
 const cents = value => Math.round(value * 100) / 100;
@@ -78,7 +79,7 @@ function itemRow(item, invoice) {
   const cost = invoice?.lines[item.id];
   const url = `https://www.slibuy.com/search?searchbar=${item.id}`;
   return `<li class="won-item"><span class="won-photo">${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : icon('box')}</span>
-    <div class="won-item-text"><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a><p>#${esc(item.id)}${item.condition ? ` · ${esc(item.condition)}` : ''}${item.end ? ` · Won ${esc(dateOnly(item.end))}` : ''}</p></div>
+    <div class="won-item-text"><a data-open="${esc(item.id)}" href="${url}" aria-haspopup="dialog">${esc(item.title)}</a><p>#${esc(item.id)}${item.condition ? ` · ${esc(item.condition)}` : ''}${item.end ? ` · Won ${esc(dateOnly(item.end))}` : ''}</p></div>
     <p class="won-price"><span>Bid ${currency(item.price)}</span>${cost ? `<b>${currency(cost)}</b><small>with fees</small>` : ''}</p></li>`;
 }
 function groupCard(group) {
@@ -93,7 +94,7 @@ function groupCard(group) {
 function renderPeriods(all) {
   const years = [...new Set(all.map(group => dateOnly(group.date).slice(-4)).filter(Boolean))].sort().reverse();
   const options = [['', 'All time'], ['d30', 'Last 30 days'], ['d90', 'Last 90 days'], ...years.map(year => [year, year])];
-  const select = $('wonPeriod'), value = select.value;
+  const select = $('wonPeriod'), value = select.options.length ? select.value : 'd90'; // Opens on the last 90 days.
   if (select.options.length === options.length) return;
   select.replaceChildren(...options.map(([key, label]) => new Option(label, key))); select.value = options.some(([key]) => key === value) ? value : '';
 }
@@ -172,7 +173,11 @@ export async function showWon() {
   if (account.signedIn && !won.loading && (!won.loaded || won.uid !== account.uid)) load(); else render();
 }
 
-$('wonList').addEventListener('click', event => { const button = event.target.closest('[data-invoice]'); if (button) openInvoice(button.dataset.invoice); });
+$('wonList').addEventListener('click', event => {
+  const open = event.target.closest('[data-open]'), item = open && won.items.get(open.dataset.open);
+  if (item && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); openItem({ ...item, ended: true }); return; }
+  const button = event.target.closest('[data-invoice]'); if (button) openInvoice(button.dataset.invoice);
+});
 $('invoiceBody').addEventListener('click', event => {
   if (event.target.closest('[data-print]')) window.print();
   const retry = event.target.closest('[data-retry]'); if (retry) { $('invoiceDialog').close(); openInvoice(retry.dataset.retry); }

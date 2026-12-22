@@ -56,11 +56,11 @@ $('undoButton').addEventListener('click',()=>{undoAction?.();$('toast').hidden=t
 $('dismissToast').addEventListener('click',()=>{$('toast').hidden=true;clearTimeout(toastTimer);});
 
 /** Close a dialog when its backdrop is clicked. */
-export function closeOnBackdrop(dialog) {
+export function closeOnBackdrop(dialog, allowed = () => true) {
   let pressedOutside = false;
   const outside = event => { const r = dialog.getBoundingClientRect(); return event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom); };
   dialog.addEventListener('pointerdown', event => { pressedOutside = outside(event); });
-  dialog.addEventListener('click', event => { if (pressedOutside && outside(event)) dialog.close(); });
+  dialog.addEventListener('click', event => { if (pressedOutside && outside(event) && allowed()) dialog.close(); });
 }
 
 export function readStore(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }

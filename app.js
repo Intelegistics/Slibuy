@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { loadAuctions, nextRefresh, centralDayKey } from './data.js';
 import { $, closeOnBackdrop, currency, esc, icon, pool, stamp, toast } from './ui.js';
 import { account, accountEvents, api } from './account.js';
+import { openItem } from './item.js';
 import { openResale } from './resale.js';
 import { showWon } from './won.js';
 
@@ -163,7 +164,7 @@ function card(item) {
   const actions=inTrash?'':`<div class="card-actions"><button class="fav-item${fav?' on':''}" data-fav="${esc(item.id)}" aria-pressed="${fav}" aria-label="${fav?'Remove auction '+esc(item.id)+' from favorites':'Save auction '+esc(item.id)+' to favorites'}" title="${fav?'Saved to your favorites — click to remove':'Save to your favorites'}">${icon('star',fav)}</button><button class="trash-item" data-trash="${esc(item.id)}" aria-label="Trash auction ${esc(item.id)}" title="Hide this auction in your browser">${icon('trash')}</button></div>`;
   const staleNote=item.stale?`<p class="stale-note">${icon('clock')} Not in the latest scan · saved ${esc(shortStamp(item.savedAt))}.${item.liveAt?'':' Price and time are from when you saved it.'}</p>`:'';
   const priceTag=item.liveAt?(item.sold?'SOLD FOR':/starting/i.test(item.priceLabel)?'LIVE · STARTING PRICE':'LIVE BID'):/starting/i.test(item.priceLabel)?'STARTING PRICE':/snapshot/i.test(item.priceLabel)||item.stale?'PRICE SNAPSHOT':'SNAPSHOT BID';
-  return `<article class="auction-card${fav?' is-fav':''}${item.stale?' is-stale':''}" data-id="${esc(item.id)}"><div class="product-photo"><a class="photo-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="View auction ${esc(item.id)}: ${esc(item.title)} (opens sliBuy)">${image}</a><span class="condition-badge ${/appears new/i.test(item.condition||'')?'appears-new':''}">${esc(item.condition||'Condition unknown')}</span>${actions}<span class="end-badge ${end.className}" data-end-id="${esc(item.id)}" title="${esc(tooltip)}">${icon('clock')}<span>${esc(end.label)}</span></span>${below!==null&&below>0?`<span class="deal-badge${below>=75?' big':''}">${Math.floor(below)}% off<span class="deal-msrp"> MSRP</span></span>`:''}</div><div class="card-body"><p class="card-category" title="${esc(item.category)}"><span class="cond-inline">${esc(item.condition||'')} · </span>${esc(categories)}</p><h3 class="card-title"><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.title)}">${esc(item.title)}</a></h3>${staleNote}<div class="bid-row"><div class="bid-info" title="${esc(bidTooltip(item))}"><small${item.liveAt&&!item.sold?' class="is-live"':''}>${priceTag}</small><strong>${currency(item.price)}</strong></div><div class="msrp-info">${item.msrp!==null&&item.msrp!==undefined?`MSRP <b>${currency(item.msrp)}</b>`:'No MSRP listed'}</div></div>${inTrash?`<button class="restore-item" data-restore="${esc(item.id)}">${icon('restore')} Restore auction</button>`:`<div class="card-cta"><button class="auction-link" data-resale="${esc(item.id)}">${icon('calc')} Resale check</button><a class="auction-link plain" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">View on sliBuy ${icon('external')}</a></div>`}<div class="card-bottom"><span>${icon('pin')}${esc(item.location||'Check pickup location')}</span><span>#${esc(item.id)}</span></div></div></article>`;
+  return `<article class="auction-card${fav?' is-fav':''}${item.stale?' is-stale':''}" data-id="${esc(item.id)}"><div class="product-photo"><a class="photo-link" data-open="${esc(item.id)}" href="${esc(item.url)}" aria-haspopup="dialog" aria-label="Photos and bidding for ${esc(item.title)}">${image}</a><span class="condition-badge ${/appears new/i.test(item.condition||'')?'appears-new':''}">${esc(item.condition||'Condition unknown')}</span>${actions}<span class="end-badge ${end.className}" data-end-id="${esc(item.id)}" title="${esc(tooltip)}">${icon('clock')}<span>${esc(end.label)}</span></span>${below!==null&&below>0?`<span class="deal-badge${below>=75?' big':''}">${Math.floor(below)}% off<span class="deal-msrp"> MSRP</span></span>`:''}</div><div class="card-body"><p class="card-category" title="${esc(item.category)}"><span class="cond-inline">${esc(item.condition||'')} · </span>${esc(categories)}</p><h3 class="card-title"><a data-open="${esc(item.id)}" href="${esc(item.url)}" aria-haspopup="dialog" title="${esc(item.title)}">${esc(item.title)}</a></h3>${staleNote}<div class="bid-row"><div class="bid-info" title="${esc(bidTooltip(item))}"><small${item.liveAt&&!item.sold?' class="is-live"':''}>${priceTag}</small><strong>${currency(item.price)}</strong></div><div class="msrp-info">${item.msrp!==null&&item.msrp!==undefined?`MSRP <b>${currency(item.msrp)}</b>`:'No MSRP listed'}</div></div>${inTrash?`<button class="restore-item" data-restore="${esc(item.id)}">${icon('restore')} Restore auction</button>`:`<div class="card-cta"><button class="auction-link" data-resale="${esc(item.id)}">${icon('calc')} Resale check</button><a class="auction-link plain" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">View on sliBuy ${icon('external')}</a></div>`}<div class="card-bottom"><span>${icon('pin')}${esc(item.location||'Check pickup location')}</span><span>#${esc(item.id)}</span></div></div></article>`;
 }
 function imageFallbacks() {
   $('auctionGrid').querySelectorAll('img').forEach(img => img.addEventListener('error',()=>{
@@ -320,7 +321,7 @@ function route() {
   const won=location.hash==='#won', changed=$('wonView').hidden===won;
   $('browseView').hidden=won;$('wonView').hidden=!won;
   $('navWon').classList.toggle('nav-active',won);$('navBrowse').classList.toggle('nav-active',!won);
-  document.title=won?'Items won · The Daily Find':'The Daily Find · sliBuy Auction Explorer';
+  document.title=won?'Items won | The Daily Find':'The Daily Find | Intelegistics';
   if(won){$('backToTop').hidden=true;showWon();if(changed)window.scrollTo({top:0,behavior:'auto'});}
   else if(changed&&location.hash)document.querySelector(location.hash)?.scrollIntoView({behavior:'auto'});
 }
@@ -412,6 +413,9 @@ $('emptyAction').addEventListener('click',()=>{
 });
 $('loadMore').addEventListener('click',()=>{state.limit+=CONFIG.pageSize;render();});
 $('auctionGrid').addEventListener('click',event=>{
+  const open=event.target.closest('[data-open]');
+  // A plain click opens the item window. Ctrl, Cmd or middle click still opens sliBuy in a new tab.
+  if(open&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){const item=findItem(open.dataset.open);if(item){event.preventDefault();openItem(item);}return;}
   const resale=event.target.closest('[data-resale]');if(resale){const item=findItem(resale.dataset.resale);if(item)openResale(item);return;}
   const fav=event.target.closest('[data-fav]'), trash=event.target.closest('[data-trash]'), restore=event.target.closest('[data-restore]');
   if(fav){toggleFavorite(fav.dataset.fav);return;}
@@ -435,6 +439,7 @@ $('closeAbout').addEventListener('click',()=>$('aboutDialog').close());
 closeOnBackdrop($('aboutDialog'));
 $('navResale').addEventListener('click',()=>openResale());
 window.addEventListener('hashchange',route);
+window.addEventListener('auction:bid',({detail})=>{live.set(detail.id,detail);showLive(detail.id);});
 accountEvents.addEventListener('change',()=>{if(account.server==='ready')queueLive();else if(state.data)render();});
 $('backToTop').addEventListener('click',()=>{window.scrollTo({top:window.scrollY+$('browse').getBoundingClientRect().top-8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('search').focus({preventScroll:true});});
 // Pin the desktop filter column just under the sticky search / tabs bar.

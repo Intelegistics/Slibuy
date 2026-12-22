@@ -1,48 +1,35 @@
 /** The resale window: live bid in, sliBuy's costs added, estimate out. Opens over whatever page you're on. */
-import { CONFIG } from './config.js';
 import { msrpFromTitle } from './data.js';
-import { $, closeOnBackdrop, currency, money, readStore, writeStore } from './ui.js';
+import { $, closeOnBackdrop, currency, money } from './ui.js';
 import { account, accountEvents, accountReady, api, openAccount } from './account.js';
+import { RATES, cents, cleanTitle, readyFor, rememberEdits, save, saved, sellingCosts, storagePerMonth, timeLeft, verdict } from './deal.js';
 import { MONTHS, SIZES, estimate, sizeFor } from './resale-math.js';
 
-const RATES = CONFIG.resale;
-const STORE = 'daily-find:resale:v1';
-const saved = { rent: '', sqft: '', holding: 1, method: 'shipping', fee: 13, deadline: '6', ...readStore(STORE, {}) };
-const save = () => writeStore(STORE, saved);
-
 // Fields that fill themselves in until you type in them.
-const AUTO = { rsName: 'name', rsBid: 'bid', rsShip: 'ship', rsPrice: 'price', rsQuick: 'quick', rsGoal: 'goal', rsSize: 'size', rsAltPrice: 'alt' };
+const AUTO = { rsName: 'name', rsBid: 'bid', rsShip: 'ship', rsPrice: 'price', rsQuick: 'quick', rsGoal: 'goal', rsSize: 'size', rsAltPrice: 'alt', rsShipOut: 'shipOut' };
+// Fields that apply to every item, kept in settings instead of per auction.
+const SHARED = new Set(['rsChannel', 'rsFee', 'rsDeadline']);
+const kept = new Map();
 let item = null, typed = new Set(), shipping = { state: 'idle' }, live = null, lookup = 0;
 
-const cents = value => Math.round(value * 100) / 100;
 const number = id => { const value = parseFloat($(id).value); return Number.isFinite(value) ? value : null; };
 const positive = id => Math.max(0, number(id) ?? 0);
 const fill = (id, value) => { if (!typed.has(AUTO[id])) $(id).value = value ?? ''; };
 const pickup = () => $('rsForm').elements.rsMethod.value === 'pickup';
 const clock = value => new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-/** "… 20,000Pa Suction $472.49 MSRP B297" reads better without the price tag and shelf code. */
-const cleanTitle = title => String(title || '').replace(/\s*\$\s*[\d,.]+\s*MSRP\b.*$/i, '').trim();
 
 MONTHS.forEach((month, index) => $('rsStart').add(new Option(month, index)));
 for (const option of $('rsSize').options) option.textContent += ` (about ${SIZES[option.value].sqft} sq ft)`;
 
-/** Rent ÷ square footage × the item's footprint. Zero, and left out of the estimate, until both are set. */
-function storagePerMonth() {
-  const rent = positive('rsRent'), sqft = positive('rsSqft');
-  return rent && sqft ? rent / sqft * SIZES[$('rsSize').value].sqft : 0;
-}
-
-/** Condition from the listing picks a sensible starting confidence. */
-function readyFor(condition = '') {
-  return /sealed/i.test(condition) ? '0.92' : /salvage|parts/i.test(condition) ? '0.25' : '0.70';
-}
+for (const [key, channel] of Object.entries(RATES.channels)) $('rsChannel').add(new Option(channel.label, key));
+$('rsChannel').add(new Option('Somewhere else', 'other'));
 
 function reset() {
   typed = new Set();
   $('rsForm').reset();
   $('rsForm').elements.rsMethod.value = saved.method;
   $('rsStart').value = new Date().getMonth();
-  $('rsFee').value = saved.fee; $('rsDeadline').value = saved.deadline;
+  $('rsChannel').value = saved.channel; $('rsDeadline').value = saved.deadline;
   $('rsRent').value = saved.rent; $('rsSqft').value = saved.sqft; $('rsHolding').value = saved.holding;
   $('rsSalesDetails').open = $('rsCompare').open = false;
   if (item) $('rsReady').value = readyFor(item.condition);
@@ -52,6 +39,7 @@ function reset() {
 
 /** Fill every field you haven't typed in from the auction, its shipping quote and its MSRP. */
 function autofill() {
+  $('rsFee').value = sellingCosts().fee; fill('rsShipOut', sellingCosts().shipOut);
   fill('rsShip', shipping.state === 'ok' ? shipping.cost.toFixed(2) : '');
   if (!item) return;
   fill('rsName', cleanTitle(item.title));
@@ -69,7 +57,13 @@ export function openResale(source = null) {
   $('rsLookup').hidden = !!item || account.server === 'missing';
   $('rsLookupError').hidden = true; $('rsLookupId').value = '';
   toggleSettings(false);
+  const earlier = item && kept.get(item.id);
   reset();
+  if (earlier) { // Reopened: put back what you'd typed for this auction.
+    typed = new Set(earlier.typed);
+    for (const [id, value] of earlier.values) if (!AUTO[id] || typed.has(AUTO[id])) { if ($(id).type === 'checkbox') $(id).checked = value; else $(id).value = value; }
+    autofill(); update();
+  }
   if (!$('resaleDialog').open) $('resaleDialog').showModal();
   $('rsScroll').scrollTop = 0;
   if (item) loadLive(); else if (!$('rsLookup').hidden) $('rsLookupId').focus();
@@ -115,7 +109,7 @@ function inputs(overrides = {}) {
     bid: positive('rsBid'), pickup: pickup(), shipping: positive('rsShip'), price: positive('rsPrice'), quickSale: positive('rsQuick'),
     ready: Number($('rsReady').value), chance: $('rsUseSales').checked ? salesChance() : Number($('rsDemand').value),
     season: $('rsSeason').value, startMonth: Number($('rsStart').value), deadline: Number($('rsDeadline').value),
-    fee: positive('rsFee') / 100, shipOut: positive('rsShipOut'), storage: storagePerMonth(), holding: positive('rsHolding') / 100,
+    fee: positive('rsFee') / 100, shipOut: positive('rsShipOut'), storage: storagePerMonth($('rsSize').value), holding: positive('rsHolding') / 100,
     target: typed.has('goal') ? number('rsGoal') ?? 0 : 0, size: $('rsSize').value, ...overrides
   };
 }
@@ -128,12 +122,10 @@ function link(text, onClick) {
 
 function renderHead() {
   $('rsTitle').textContent = item ? cleanTitle(item.title) : 'Is it worth buying?';
+  $('rsView').hidden = !item;
   $('rsPhoto').hidden = !item?.image;
   if (item?.image && $('rsPhoto').src !== item.image) $('rsPhoto').src = item.image;
-  const left = item?.end ? Date.parse(item.end) - Date.now() : null;
-  const hours = Math.floor(left / 3600000);
-  const time = left === null ? '' : left <= 0 ? 'Ended' : hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h left` : hours ? `${hours}h ${Math.floor(left / 60000) % 60}m left` : `${Math.floor(left / 60000)}m left`;
-  $('rsMeta').textContent = item ? [`#${item.id}`, time, item.plusOnly ? 'Plus members only' : '', item.condition, item.msrp ? `${currency(item.msrp)} MSRP` : ''].filter(Boolean).join(' · ') : 'Look up any sliBuy auction, or fill in the numbers yourself.';
+  $('rsMeta').textContent = item ? [`#${item.id}`, timeLeft(item.end), item.plusOnly ? 'Plus members only' : '', item.condition, item.msrp ? `${currency(item.msrp)} MSRP` : ''].filter(Boolean).join(' · ') : 'Look up any sliBuy auction, or fill in the numbers yourself.';
 }
 
 function renderBidNote() {
@@ -189,32 +181,22 @@ function update() {
 
   renderResult(result, settings, missingShipping, number('rsPrice') === null || number('rsBid') === null);
   if ($('rsCompare').open) renderCompare(settings);
+  if (item) {
+    const { price, quickSale, ready, chance, season, startMonth, target, shipping: ship, size, shipOut } = settings;
+    kept.set(item.id, { typed: new Set(typed), values: [...$('rsForm').elements].filter(field => field.id && !SHARED.has(field.id)).map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value]) });
+    rememberEdits(item.id, { price, quickSale, ready, chance, season, startMonth, target, hasTarget: typed.has('goal'), ...(typed.has('ship') && number('rsShip') !== null && { shipping: ship }), ...(typed.has('size') && { size }), ...(typed.has('shipOut') && { shipOut }) });
+  }
 }
 
 function renderResult(result, settings, missingShipping, incomplete) {
-  const { profit } = result, target = settings.target, hasTarget = typed.has('goal');
-  missingShipping &&= profit >= 0; // Already a loss without shipping: say so instead.
-  const top = Math.floor(result.maxBid + 1e-9), canBid = top >= 1; // sliBuy takes whole-dollar bids.
-  const good = canBid && top >= settings.bid && profit >= (hasTarget ? target : result.purchase * RATES.promisingReturn);
-  const [status, tone] = incomplete ? ['Needs a few numbers', 'mid'] : item?.ended ? ['Auction ended', 'mid'] : missingShipping ? ['Add the shipping cost', 'mid'] : good ? ['Looks promising', 'good'] : profit >= 0 ? ['Small margin / risk', 'mid'] : ['Likely not worth it', 'bad'];
-  $('rsStatus').textContent = $('rsBarStatus').textContent = status;
-  $('rsStatus').className = `rs-status ${tone}`; $('rsBar').dataset.tone = tone;
+  const hasTarget = typed.has('goal'), deal = verdict(result, settings, { hasTarget, incomplete, missingShipping, ended: item?.ended });
   const show = (id, value) => { $(id).textContent = incomplete ? '—' : value; };
-  show('rsProfit', money(profit)); show('rsBarProfit', money(profit));
-  $('rsProfit').className = `rs-profit ${incomplete ? '' : profit >= 0 ? 'good' : 'bad'}`;
-  show('rsMax', canBid ? currency(top) : 'No safe bid'); show('rsBarMax', canBid ? currency(top) : 'None');
-  $('rsMaxBox').classList.toggle('bad', !incomplete && (!canBid || top < settings.bid));
-  $('rsMaxLabel').textContent = hasTarget ? 'Highest bid to reach your target' : 'Highest bid before you lose money';
-  $('rsBarMaxLabel').textContent = hasTarget ? 'Highest bid' : 'Break-even bid';
-  $('rsMaxNote').textContent = incomplete ? 'Enter a bid and a selling price to see this.'
-    : !canBid ? 'Even a $1 bid doesn’t work with these numbers.'
-    : hasTarget ? `Leaves about ${money(target)} after every cost and the risk it doesn’t sell.` : 'This is break-even, so aim lower. Type a target in Expected Profit to see the bid that reaches it.';
-  $('rsDecision').textContent = incomplete ? '' : missingShipping ? 'Shipping isn’t in these numbers yet, so the real profit will be lower.'
-    : item?.ended ? 'This auction is over, so use these numbers as a guide for similar items.'
-    : !canBid ? 'There’s too much risk or cost here for what you could make. Pass unless you can improve the numbers.'
-    : settings.bid > top ? `The current bid is ${currency(settings.bid - top)} ${hasTarget ? 'over the highest bid for your target' : 'past break-even'}. You may want to pass.`
-    : good ? 'The numbers look good on paper. Check that it works and that people really pay your selling price.'
-    : 'There may be a little profit, but it may not be worth the space, time and risk.';
+  $('rsStatus').textContent = $('rsBarStatus').textContent = deal.status;
+  $('rsStatus').className = `rs-status ${deal.tone}`; $('rsBar').dataset.tone = deal.tone;
+  $('rsProfit').textContent = $('rsBarProfit').textContent = deal.profitText; $('rsProfit').className = `rs-profit ${deal.profitTone}`;
+  $('rsMax').textContent = $('rsBarMax').textContent = deal.topText; $('rsMaxBox').classList.toggle('bad', deal.over);
+  $('rsMaxLabel').textContent = deal.topLabel; $('rsBarMaxLabel').textContent = hasTarget ? 'Highest bid' : 'Break-even bid';
+  $('rsMaxNote').textContent = deal.topNote; $('rsDecision').textContent = deal.advice;
   show('rsChance', `${(result.saleChance * 100).toFixed(0)}%`); show('rsHeld', `${result.heldMonths.toFixed(1)} mo`);
   show('rsPerMonth', money(result.perMonth)); show('rsPerSpace', money(result.perSpace));
 
@@ -228,7 +210,7 @@ function renderResult(result, settings, missingShipping, incomplete) {
   }));
   show('rsLineBid', money(-settings.bid)); show('rsLineExtra', money(-result.extras.total));
   show('rsLineSales', `+${currency(cents(result.sales))}`); show('rsLineClear', `+${currency(cents(result.clearance))}`);
-  $('rsLineStoreRow').hidden = !settings.storage; show('rsLineStore', money(-result.storageCost)); show('rsLineHolding', money(-result.holdingCost)); show('rsLineProfit', money(profit));
+  $('rsLineStoreRow').hidden = !settings.storage; show('rsLineStore', money(-result.storageCost)); show('rsLineHolding', money(-result.holdingCost)); show('rsLineProfit', money(result.profit));
   $('rsReturn').textContent = incomplete || result.monthlyReturn === null ? '' : `About ${(result.monthlyReturn * 100).toFixed(1)}% a month on the money tied up. A clearance sale is counted when it doesn’t sell in time or isn’t fit to sell normally.`;
 }
 
@@ -256,7 +238,7 @@ function summary() {
     'RESALE CHECK', $('rsName').value || 'Unnamed item', item ? item.url || `https://www.slibuy.com/search?searchbar=${item.id}` : '',
     `Current bid: ${currency(settings.bid)}`,
     `Extra cost to get it: ${currency(result.extras.total)} (${settings.pickup ? `local pickup, ${currency(result.extras.tax)} tax` : number('rsShip') === null ? 'shipping not included' : `${currency(result.extras.shipping)} shipping`}, ${currency(result.extras.premium)} premium, ${currency(result.extras.lotFee)} lot fee)`,
-    `Selling price: ${currency(settings.price)}`, `Quick clearance price: ${currency(settings.quickSale)}`,
+    `Selling price: ${currency(settings.price)} (${$('rsChannel').selectedOptions[0].text}, ${settings.fee * 100}% fee)`, `Quick clearance price: ${currency(settings.quickSale)}`,
     `Expected Profit: ${money(number('rsGoal') ?? 0)}`, `Estimated profit after fees and risk: ${money(result.profit)}`,
     `Chance it sells in ${settings.deadline} months: ${(result.saleChance * 100).toFixed(0)}%`,
     `${typed.has('goal') ? 'Highest bid to reach that profit' : 'Break-even bid'}: ${top >= 1 ? currency(top) : 'No safe bid'}`, 'Estimates from entered assumptions, not live sales data.'
@@ -267,7 +249,8 @@ $('rsForm').addEventListener('submit', event => event.preventDefault());
 $('rsForm').addEventListener('input', ({ target }) => {
   if (AUTO[target.id]) typed.add(AUTO[target.id]);
   if (target.name === 'rsMethod') { saved.method = target.value; save(); }
-  if (target.id === 'rsFee') { saved.fee = target.value; save(); }
+  if (target.id === 'rsChannel') { if (target.value === 'other') saved.customFee = $('rsFee').value; saved.channel = target.value; typed.delete('shipOut'); save(); autofill(); if (target.value === 'other') $('rsFee').select(); }
+  if (target.id === 'rsFee') { saved.channel = $('rsChannel').value = 'other'; saved.customFee = target.value; save(); }
   if (target.id === 'rsDeadline') { saved.deadline = target.value; save(); }
   update();
 });
@@ -289,6 +272,7 @@ $('rsPhoto').addEventListener('error', () => { $('rsPhoto').hidden = true; });
 $('rsBar').addEventListener('click', () => $('rsResult').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 $('closeResale').addEventListener('click', () => $('resaleDialog').close());
 $('resaleDialog').addEventListener('close', () => { lookup++; });
+$('rsView').addEventListener('click', () => { $('resaleDialog').close(); window.dispatchEvent(new CustomEvent('item:open', { detail: item })); });
 closeOnBackdrop($('resaleDialog'));
 $('rsLookup').addEventListener('submit', async event => {
   event.preventDefault();

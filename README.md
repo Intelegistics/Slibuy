@@ -1,6 +1,6 @@
-# The Daily Find · sliBuy Auction Explorer
+# The Daily Find · an Intelegistics tool for sliBuy
 
-Browse the auctions from your sliBuy scanner with live bids, check what an item could resell for, and see everything you've won and spent. Hosted on Vercel. No packages to install and no build step.
+Browse the auctions from your sliBuy scanner with live bids, check what an item could resell for, place bids, and see everything you've won and spent. Hosted on Vercel. No packages to install and no build step.
 
 ## Put it on Vercel
 
@@ -21,7 +21,22 @@ Turn off GitHub Pages for the repository afterwards. A static copy can't reach s
 - sliBuy's session is encrypted and kept in a cookie that scripts on the page can't read. It's sent only to this site, and nothing is stored on the server.
 - You stay signed in on that browser until sliBuy ends the session or you sign out. When sliBuy ends it, the site says so and asks you to sign in again.
 - Changing `SESSION_SECRET` signs everyone out.
-- The server can only read: bids, shipping rates, items won and invoices. It has no code to place a bid or pay.
+- **A signed-in browser can place bids.** Sign out on any computer you share.
+- Treat `SESSION_SECRET` like a password. Someone would need both it and the cookie from a signed-in browser to use the session elsewhere. If it leaks, change it in Vercel and redeploy.
+- The server has no code to pay an invoice.
+
+## Bidding
+
+Click an item's name or photo to open it on the page. You get the photos, auction notes, live price, time left, what the bid would cost you in total, and the same deal notes as the resale check. Hold Ctrl or Cmd while clicking to open sliBuy in a new tab instead.
+
+1. Type your bid and press **Review bid**.
+2. Check the total and press **Place bid**. Nothing is sent to sliBuy before this step.
+3. The window shows sliBuy's answer: high bidder, outbid, or turned down with the reason.
+
+- A bid above the next bid is your maximum. sliBuy bids for you, only as high as it needs to.
+- Each bid is sent once and never retried. If sliBuy doesn't confirm it, the site says it can't tell and links to the auction. Check there before you bid again.
+- sliBuy needs a payment method on file. Add it on sliBuy.
+- Winning is a commitment to buy, and a bid can't be taken back here.
 
 ## Resale check
 
@@ -34,6 +49,15 @@ Open it from any auction card, or from **Resale check** in the menu with an auct
 | What could you sell it for? | 65% of MSRP |
 | If you need it gone, how much can you get? | 45% of MSRP |
 | Expected Profit | Selling price − (bid + extra cost) |
+| Where will you sell it? | Sets the selling fee and a starting guess for shipping to your buyer |
+
+| Where you sell | Selling fee | Shipping to your buyer |
+| --- | --- | --- |
+| Facebook Marketplace, local pickup (default) | 0% | $0 |
+| Facebook Marketplace, shipped | 10% | $12 |
+| eBay | 13.6% | $12 |
+
+The eBay rate is the one for most categories. Some differ, and eBay's small fixed charge per order isn't counted. Type over either number and the choice changes to "Somewhere else".
 
 Every one of these except the extra-cost total can be typed over. Clear a field and leave it to get the automatic value back.
 
@@ -47,6 +71,8 @@ sliBuy adds 3% to invoices paid by credit card. That isn't in the estimate.
 
 ## Items won
 
+The page opens on the last 90 days. Pick another period next to **Total spent**.
+
 Totals come from your sliBuy invoices, so they include the premium, tax, shipping and lot fees you actually paid. The first visit reads every invoice and can take a minute or two. After that, paid invoice totals are remembered in your browser and only new ones are read. Signing out removes them.
 
 Only paid invoices count as spent. Anything unpaid is listed separately as "still to pay".
@@ -59,21 +85,23 @@ The sheet must be shared as **Anyone with the link → Viewer**. That includes h
 
 ## Change the numbers
 
-Everything is in `config.js`: the sheet ID and tab names, how often bids refresh, the fee rates, the 65% and 45% starting prices, and the 25% return that earns "Looks promising".
+Everything is in `config.js`: the sheet ID and tab names, how often bids refresh, sliBuy's fee rates, the selling fees for each place you sell, the 65% and 45% starting prices, and the 25% return that earns "Looks promising".
 
 ## Files
 
 - `index.html`, `styles.css`: the page and its design
 - `app.js`: browsing, filters, favorites, trash and live bids
-- `resale.js`, `resale-math.js`: the resale window and its arithmetic
+- `item.js`: the item window and bidding
+- `resale.js`, `deal.js`, `resale-math.js`: the resale window, the deal notes and the arithmetic
 - `won.js`: items won and invoices
 - `account.js`: signing in and out
 - `data.js`, `config.js`, `ui.js`: sheet reading, settings and shared helpers
 - `api/`: the server functions Vercel runs; `api/_lib/parse.js` reads sliBuy's pages
+- `assets/`: the Intelegistics logo, orbit art and fonts (Exo 2 and Inter, under the Open Font License)
 - `vercel.json`, `package.json`: Vercel settings
 
-If sliBuy redesigns its pages, `api/_lib/parse.js` is the file that needs updating.
+If sliBuy redesigns its pages, `api/_lib/parse.js` is the file that needs updating. Bidding also depends on `api/place-bid.js` and `api/_lib/socket.js`, which listens for sliBuy's answer to a bid.
 
 **Never commit browser recordings (`.har` files).** They hold names, addresses, order history and a sliBuy shipping key. `.gitignore` blocks them.
 
-This is an independent tool. Bidding and paying happen on sliBuy.
+This is an independent tool, not made by sliBuy. Paying happens on sliBuy.

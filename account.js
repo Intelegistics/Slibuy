@@ -17,8 +17,8 @@ export async function api(path, options) {
   try { response = await fetch(`/api/${path}`, { credentials: 'same-origin', ...options }); data = await response.json(); }
   catch { throw Object.assign(new Error('Couldn’t reach this site’s server. Check your connection and try again.'), { code: 'offline', status: response?.status }); }
   if (!response.ok) {
-    if (data.error === 'signed_out' && account.signedIn) { setAccount({ signedIn: false }); toast('sliBuy signed you out. Sign in again for shipping and items won.'); }
-    throw Object.assign(new Error(data.message || 'That didn’t work. Try again.'), { code: data.error, status: response.status });
+    if (data.error === 'signed_out' && account.signedIn) { setAccount({ signedIn: false }); toast('sliBuy signed you out. Sign in again to bid and see your shipping and wins.'); }
+    throw Object.assign(new Error(data.message || 'That didn’t work. Try again.'), { code: data.error, status: response.status, detail: data });
   }
   return data;
 }
