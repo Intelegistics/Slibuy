@@ -1,10 +1,11 @@
 /** The item window: photos and notes, the resale verdict, and bidding on sliBuy. Opens over the page you're on. */
 import { msrpFromTitle } from './data.js';
-import { $, closeOnBackdrop, currency, esc, icon } from './ui.js';
+import { $, closeOnBackdrop, currency, esc, icon, toast } from './ui.js';
 import { account, accountEvents, accountReady, api, openAccount } from './account.js';
 import { RATES, cleanTitle, dealFor, save, saved, timeLeft } from './deal.js';
 import { extraCosts } from './resale-math.js';
 import { openResale } from './resale.js';
+import { addToWatchlist, freshWatchlist, removeFromWatchlist, watch, watchEvents } from './watching.js';
 
 const auctionUrl = id => `https://www.slibuy.com/search?searchbar=${id}`;
 let item = null, details = null, shipping = {}, problem = '', photo = 0, mine = null;
@@ -23,7 +24,7 @@ export function openItem(source) {
   if (!$('itemDialog').open) $('itemDialog').showModal();
   $('itScroll').scrollTop = 0;
   clearInterval(clockTimer); clockTimer = setInterval(renderClock, 1000);
-  render(); load(true);
+  render(); load(true); freshWatchlist();
 }
 
 async function load(first = false) {
@@ -72,7 +73,15 @@ function render() {
   $('itTitle').textContent = cleanTitle(item.title);
   $('itMeta').textContent = [`#${item.id}`, item.condition, item.msrp ? `${currency(item.msrp)} MSRP` : '', item.plusOnly ? 'Plus members only' : ''].filter(Boolean).join(' · ');
   $('itLink').href = auctionUrl(item.id);
-  renderPhotos(); renderBid(); renderDeal(); renderInfo(); renderClock();
+  renderPhotos(); renderBid(); renderDeal(); renderInfo(); renderClock(); renderWatch();
+}
+
+/** Watch or stop watching. Anything you've bid on stays on sliBuy's watchlist, so there's nothing to switch. */
+function renderWatch() {
+  const entry = watch.items.get(item?.id), on = !!entry;
+  $('itWatch').hidden = !account.signedIn || !watch.loaded || !item?.pid || ended() || !!entry?.hasBid;
+  $('itWatch').setAttribute('aria-pressed', String(on)); $('itWatchLabel').textContent = on ? 'Watching' : 'Watch';
+  $('itWatch').title = on ? 'Take off your sliBuy watchlist' : 'Add to your sliBuy watchlist'; $('itWatch').setAttribute('aria-label', $('itWatch').title);
 }
 
 function renderPhotos() {
@@ -118,7 +127,7 @@ function renderBid() {
   $('itEnded').hidden = !over || step === 'done';
   $('itAmountRow').hidden = !canBid;
   $('itSignIn').hidden = account.signedIn || over || account.server !== 'ready';
-  const blocked = problem || (account.signedIn && details && !details.open && !over ? 'sliBuy isn’t taking bids from your account on this auction.' : '');
+  const blocked = problem || (account.signedIn && details && !details.limited && !details.open && !over ? 'sliBuy isn’t taking bids from your account on this auction.' : '');
   $('itProblem').hidden = !blocked; $('itProblem').textContent = blocked;
   $('itAmount').min = next ?? 1; $('itAmount').placeholder = next ? `${next} or more` : '';
   const basis = typed && Number.isFinite(typed) ? typed : next ?? item.price ?? 0;
@@ -152,7 +161,7 @@ function renderDeal() {
 }
 
 function renderInfo() {
-  $('itNotes').textContent = details?.notes || (details ? 'No notes on this auction.' : problem ? '' : 'Getting the details from sliBuy…');
+  $('itNotes').textContent = details?.notes || (details?.limited ? 'Sign in to see the auction notes and every photo.' : details ? 'No notes on this auction.' : problem ? '' : 'Getting the details from sliBuy…');
   const ways = details ? [details.ships && 'Shipping', details.pickup && 'Local pickup'].filter(Boolean).join(' or ') : '';
   const box = details?.size || shipping.size;
   const facts = [['Condition', item.condition], ['Location', details?.location || item.location], ['How to get it', ways], ['Shipping box', box ? `${box.length} × ${box.width} × ${box.height} in, ${box.weight} lb` : ''], ['Category', item.category]].filter(([, value]) => value);
@@ -192,6 +201,7 @@ async function place() {
   step = 'done';
   if (typeof outcome.price === 'number') accept({ ...details, price: outcome.price, nextBid: outcome.nextBid ?? details.nextBid, bids: outcome.bids ?? details.bids, priceLabel: 'Current Price' });
   if (['winning', 'outbid', 'placed'].includes(outcome.outcome)) mine = { amount: bid, standing: outcome.outcome === 'placed' ? '' : outcome.outcome };
+  if (outcome.outcome !== 'rejected') window.dispatchEvent(new Event('bid:placed'));
   renderOutcome(bid); render(); poll(); $('itOutcomeTitle').focus();
 }
 
@@ -221,6 +231,14 @@ $('itOutcomeActions').addEventListener('click', ({ target }) => {
   if (target.closest('[data-again]')) { step = 'edit'; $('itAmount').value = ''; render(); load(); if (!$('itAmountRow').hidden) $('itAmount').focus(); }
 });
 $('itSignIn').addEventListener('click', () => openAccount());
+$('itWatch').addEventListener('click', async () => {
+  const target = { ...item }, entry = watch.items.get(target.id);
+  $('itWatch').disabled = true;
+  try { if (entry) await removeFromWatchlist(entry); else await addToWatchlist(target); toast(entry ? 'Removed from your watchlist.' : 'Added to your watchlist.'); }
+  catch (error) { if (error.code !== 'signed_out') toast(error.message); }
+  $('itWatch').disabled = false; renderWatch();
+});
+watchEvents.addEventListener('change', () => { if ($('itemDialog').open) renderWatch(); });
 $('itThumbs').addEventListener('click', event => { const button = event.target.closest('[data-photo]'); if (button) { photo = Number(button.dataset.photo); renderPhotos(); } });
 $('itPhoto').addEventListener('error', () => { $('itPhoto').hidden = true; $('itNoPhoto').hidden = false; });
 $('itResale').addEventListener('click', () => openResale({ ...item, url: auctionUrl(item.id) }));
@@ -236,5 +254,5 @@ let wasSignedIn = account.signedIn;
 accountEvents.addEventListener('change', () => {
   if (account.signedIn === wasSignedIn) return;
   wasSignedIn = account.signedIn;
-  if ($('itemDialog').open && step !== 'sending') { shipping = {}; load(true); }
+  if ($('itemDialog').open && step !== 'sending') { shipping = {}; load(true); freshWatchlist(); }
 });

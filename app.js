@@ -5,6 +5,7 @@ import { account, accountEvents, api } from './account.js';
 import { openItem } from './item.js';
 import { openResale } from './resale.js';
 import { showWon } from './won.js';
+import { showWatchlist } from './watchlist.js';
 
 const shortStamp = value => value ? new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(value)) : 'time unavailable';
 const shortDate = value => new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric'}).format(new Date(`${value}T12:00:00-06:00`));
@@ -316,17 +317,18 @@ function syncInputs() {
 }
 function resetFilters() { Object.assign(state,{category:'',query:'',condition:'',location:'',min:'',max:'',savings:0,msrpMin:'',soon:false,showEnded:false,limit:CONFIG.pageSize});syncInputs();render(); }
 function setView(view) {state.view=view;state.limit=CONFIG.pageSize;render();resultsToTop();}
-/** #won shows Items won in place of the auction browser. */
+/** #watchlist and #won show their own page in place of the auction browser. */
+const PAGES={'#watchlist':{view:'watchView',nav:'navWatch',title:'Watchlist',show:showWatchlist},'#won':{view:'wonView',nav:'navWon',title:'Items won',show:showWon}};
 function route() {
-  const won=location.hash==='#won', changed=$('wonView').hidden===won;
-  $('browseView').hidden=won;$('wonView').hidden=!won;
-  $('navWon').classList.toggle('nav-active',won);$('navBrowse').classList.toggle('nav-active',!won);
-  document.title=won?'Items won | The Daily Find':'The Daily Find | Intelegistics';
-  if(won){$('backToTop').hidden=true;showWon();if(changed)window.scrollTo({top:0,behavior:'auto'});}
+  const page=PAGES[location.hash], changed=$(page?.view||'browseView').hidden;
+  $('browseView').hidden=!!page;$('navBrowse').classList.toggle('nav-active',!page);
+  for(const other of Object.values(PAGES)){$(other.view).hidden=other!==page;$(other.nav).classList.toggle('nav-active',other===page);}
+  document.title=page?`${page.title} | The Daily Find`:'The Daily Find | Intelegistics';
+  if(page){$('backToTop').hidden=true;page.show();if(changed)window.scrollTo({top:0,behavior:'auto'});}
   else if(changed&&location.hash)document.querySelector(location.hash)?.scrollIntoView({behavior:'auto'});
 }
 function goToView(view) {
-  if(location.hash==='#won'){history.pushState(null,'',location.pathname+location.search);route();}
+  if(PAGES[location.hash]){history.pushState(null,'',location.pathname+location.search);route();}
   state.view=view;state.limit=CONFIG.pageSize;render();
   const head=document.querySelector('.browse-head');
   window.scrollTo({top:window.scrollY+$('browse').getBoundingClientRect().top-8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -447,7 +449,7 @@ const headSize=()=>document.documentElement.style.setProperty('--head-h',`${Math
 new ResizeObserver(headSize).observe(document.querySelector('.browse-head'));headSize();
 let scrollTick=false;
 window.addEventListener('scroll',()=>{if(scrollTick)return;scrollTick=true;requestAnimationFrame(()=>{scrollTick=false;
-  $('backToTop').hidden=window.scrollY<1100||!$('wonView').hidden;
+  $('backToTop').hidden=window.scrollY<1100||$('browseView').hidden;
   document.querySelector('.browse-head').classList.toggle('stuck',$('browse').getBoundingClientRect().top<=0);
 });},{passive:true});
 document.addEventListener('keydown',event=>{
@@ -459,7 +461,7 @@ document.addEventListener('keydown',event=>{
       else if(!event.shiftKey&&(document.activeElement===last||!$('filters').contains(document.activeElement))){event.preventDefault();first.focus();}
     }
   }
-  if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){event.preventDefault();($('wonView').hidden?$('search'):$('wonSearch')).focus();}
+  if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector('dialog[open]')&&$('watchView').hidden){event.preventDefault();($('wonView').hidden?$('search'):$('wonSearch')).focus();}
   if(event.key==='Escape'&&$('filters').classList.contains('open')){hideFilters();$('openFilters').focus();}
 });
 window.addEventListener('storage',event=>{

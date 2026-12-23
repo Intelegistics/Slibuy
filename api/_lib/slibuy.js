@@ -1,4 +1,4 @@
-/** Client for www.slibuy.com. The only call that changes anything there is the bid in place-bid.js. */
+/** Client for www.slibuy.com. Only place-bid.js (bids) and watchlist.js (add, remove) change anything there. */
 import { clearedCookie, readSession, sessionCookie } from './session.js';
 
 export const ORIGIN = 'https://www.slibuy.com';

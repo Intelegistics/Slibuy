@@ -1,6 +1,6 @@
 # The Daily Find · an Intelegistics tool for sliBuy
 
-Browse the auctions from your sliBuy scanner with live bids, check what an item could resell for, place bids, and see everything you've won and spent. Hosted on Vercel. No packages to install and no build step.
+Browse the auctions from your sliBuy scanner with live bids, check what an item could resell for, place bids, follow your sliBuy watchlist, and see everything you've won and spent. Hosted on Vercel. No packages to install and no build step.
 
 ## Put it on Vercel
 
@@ -28,6 +28,8 @@ Turn off GitHub Pages for the repository afterwards. A static copy can't reach s
 ## Bidding
 
 Click an item's name or photo to open it on the page. You get the photos, auction notes, live price, time left, what the bid would cost you in total, and the same deal notes as the resale check. Hold Ctrl or Cmd while clicking to open sliBuy in a new tab instead.
+
+sliBuy only shows auction notes and extra photos to signed-in members. Signed-out visitors see the main photo, live price, time left and the deal estimate.
 
 1. Type your bid and press **Review bid**.
 2. Check the total and press **Place bid**. Nothing is sent to sliBuy before this step.
@@ -69,6 +71,15 @@ Every one of these except the extra-cost total can be typed over. Clear a field 
 
 sliBuy adds 3% to invoices paid by credit card. That isn't in the estimate.
 
+## Watchlist
+
+**Watchlist** in the top menu shows your sliBuy watchlist: what you're watching, winning and outbid on, with the current bid and time left. Closed auctions sit at the bottom until you remove them or sliBuy drops them.
+
+- It updates every minute while the page is open, and every 15 seconds when something is about to close.
+- Press **Watch** in an item's window to add it, and the **×** in the list to remove it. Both change your real sliBuy watchlist.
+- sliBuy adds anything you bid on by itself. Removing it doesn't cancel your bid.
+- Favorites are separate. They stay in this browser and don't need a sign-in.
+
 ## Items won
 
 The page opens on the last 90 days. Pick another period next to **Total spent**.
@@ -94,6 +105,7 @@ Everything is in `config.js`: the sheet ID and tab names, how often bids refresh
 - `item.js`: the item window and bidding
 - `resale.js`, `deal.js`, `resale-math.js`: the resale window, the deal notes and the arithmetic
 - `won.js`: items won and invoices
+- `watchlist.js`, `watching.js`: the watchlist page, and the watchlist itself
 - `account.js`: signing in and out
 - `data.js`, `config.js`, `ui.js`: sheet reading, settings and shared helpers
 - `api/`: the server functions Vercel runs; `api/_lib/parse.js` reads sliBuy's pages

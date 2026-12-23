@@ -19,7 +19,7 @@
   <header class="site-header">
     <div class="header-inner wrap">
       <a href="./" class="brand" aria-label="Intelegistics, The Daily Find home"><img src="assets/logo.png" alt="Intelegistics" width="161" height="52"><span class="brand-title">The Daily Find</span></a>
-      <nav aria-label="Main navigation"><a id="navBrowse" class="nav-active" href="#browse">Browse auctions</a><a id="navWon" href="#won">Items won</a><button id="navResale" class="text-button">Resale check</button><button id="aboutButton" class="text-button">How it works</button></nav>
+      <nav aria-label="Main navigation"><a id="navBrowse" class="nav-active" href="#browse">Browse<span class="nav-more">&nbsp;auctions</span></a><a id="navWatch" href="#watchlist">Watchlist</a><a id="navWon" href="#won">Items won</a><button id="navResale" class="text-button">Resale check</button><button id="aboutButton" class="text-button">How it works</button></nav>
       <div class="header-actions">
         <button class="header-pill header-favorites" id="headerFavorites" title="Your saved favorites"><span data-icon="star"></span><span class="header-pill-label">Favorites</span><span class="count" id="headerFavoritesCount">0</span></button>
         <button class="header-pill header-trash" id="headerTrash" title="Auctions you've hidden"><span data-icon="trash"></span><span class="header-pill-label">My trash</span><span class="count" id="headerTrashCount">0</span></button>
@@ -79,6 +79,24 @@
     <section class="closing-note"><div><h2>The thrill is in <span class="text-red">the find.</span></h2><p>Check the live bid, see what it could resell for, and bid without leaving the page.</p></div><a class="load-more" href="https://www.slibuy.com" target="_blank" rel="noopener noreferrer">Explore sliBuy <span data-icon="external"></span></a></section>
     </div>
 
+    <section id="watchView" class="won" aria-labelledby="watchTitle" hidden>
+      <div class="won-head page-hero">
+        <div class="intro-copy">
+          <p class="eyebrow">Your sliBuy account</p>
+          <h1 id="watchTitle" tabindex="-1">Watchlist. <span>Stay ahead.</span></h1>
+          <p class="intro-description">Everything you’re watching or bidding on, with live prices and where you stand.</p>
+        </div>
+        <div class="intro-stats" id="watchStats" role="group" aria-label="Filter your watchlist" hidden>
+          <button class="stat" data-status="" aria-pressed="true"><strong id="watchAll">—</strong><span>on your list</span></button>
+          <button class="stat" data-status="winning" aria-pressed="false"><strong id="watchWinning">—</strong><span>winning</span></button>
+          <button class="stat" data-status="outbid" aria-pressed="false"><strong id="watchOutbid">—</strong><span>outbid</span></button>
+        </div>
+      </div>
+      <div id="watchToolbar" class="watch-toolbar" hidden><p id="watchNote"></p><button id="watchRefresh" class="refresh-button" title="Check sliBuy again"><span data-icon="refresh"></span><span>Refresh</span></button></div>
+      <div id="watchNotice" class="data-notice error" role="alert" hidden></div>
+      <ul id="watchList" class="watch-list"></ul>
+      <div id="watchEmpty" class="empty-state" hidden><span data-icon="eye"></span><h3 id="watchEmptyTitle"></h3><p id="watchEmptyMessage"></p><button id="watchEmptyAction" class="primary-button"></button></div>
+    </section>
     <section id="wonView" class="won" aria-labelledby="wonTitle" hidden>
       <div class="won-head page-hero">
         <div class="intro-copy">
@@ -114,12 +132,12 @@
   <button id="backToTop" class="back-to-top" aria-label="Back to search" hidden><span data-icon="arrow-up"></span></button>
   <div id="toast" class="toast" role="status" hidden><span id="toastMessage"></span><button id="undoButton">Undo</button><button id="dismissToast" aria-label="Dismiss notification"><span data-icon="close"></span></button></div>
   <div id="filterBackdrop" class="filter-backdrop" hidden></div>
-  <dialog id="aboutDialog"><button id="closeAbout" class="icon-button dialog-close" aria-label="Close how it works"><span data-icon="close"></span></button><p class="eyebrow">Meet The Daily Find</p><h2>A better way to browse.</h2><ol><li><strong>The scanner does the hunting.</strong><p>Your Google Sheet collects matching sliBuy auctions. This page reads that public data, then asks sliBuy for the live bid on each card you scroll to.</p></li><li><strong>You make it yours.</strong><p>Search, pick categories, and narrow the bids. Star a find to save it to Favorites; trash one to hide it. Both are kept in this browser only, and saved favorites stay listed even after they drop out of the next scan.</p></li><li><strong>Check the resale value.</strong><p>Resale check adds sliBuy’s fees and shipping or pickup tax to the bid, then estimates what you could make. Sign in to sliBuy for your exact shipping cost, bidding and items won.</p></li><li><strong>Bid from here.</strong><p>Click an item’s name for its photos, notes and live bid, then place your bid. It goes to sliBuy under your account. Paying and pickup still happen on sliBuy.</p></li></ol><div class="dialog-note">The next-scan countdown targets 7 AM America/Chicago and adjusts for daylight saving time. The Google Apps Script scanner runs around that time and may finish later. This site checks the sheet every 5 minutes while open; it does not run the scanner.</div></dialog>
+  <dialog id="aboutDialog"><button id="closeAbout" class="icon-button dialog-close" aria-label="Close how it works"><span data-icon="close"></span></button><p class="eyebrow">Meet The Daily Find</p><h2>A better way to browse.</h2><ol><li><strong>The scanner does the hunting.</strong><p>Your Google Sheet collects matching sliBuy auctions. This page reads that public data, then asks sliBuy for the live bid on each card you scroll to.</p></li><li><strong>You make it yours.</strong><p>Search, pick categories, and narrow the bids. Star a find to save it to Favorites; trash one to hide it. Both are kept in this browser only, and saved favorites stay listed even after they drop out of the next scan.</p></li><li><strong>Check the resale value.</strong><p>Resale check adds sliBuy’s fees and shipping or pickup tax to the bid, then estimates what you could make. Sign in to sliBuy for your exact shipping cost, bidding and items won.</p></li><li><strong>Bid from here.</strong><p>Click an item’s name for its photos, notes and live bid, then place your bid. It goes to sliBuy under your account. Press Watch to follow an item without bidding; Watchlist shows what you’re winning and losing. Paying and pickup still happen on sliBuy.</p></li></ol><div class="dialog-note">The next-scan countdown targets 7 AM America/Chicago and adjusts for daylight saving time. The Google Apps Script scanner runs around that time and may finish later. This site checks the sheet every 5 minutes while open; it does not run the scanner.</div></dialog>
   <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
     <button id="closeAccount" class="icon-button dialog-close" aria-label="Close"><span data-icon="close"></span></button>
     <div id="signedOutPanel">
       <h2 id="accountTitle">Sign in to sliBuy</h2>
-      <p class="dialog-lead">Use your sliBuy account to bid, see your exact shipping cost, and track what you’ve won.</p>
+      <p class="dialog-lead">Use your sliBuy account to bid, see your exact shipping cost, and follow your watchlist and wins.</p>
       <form id="signInForm">
         <label class="rs-label" for="signInUser">Email or username</label>
         <input class="rs-input" id="signInUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -146,6 +164,7 @@
   <dialog id="itemDialog" class="resale-dialog item-dialog" aria-labelledby="itTitle">
     <header class="rs-head">
       <div class="rs-head-text"><h2 id="itTitle"></h2><p id="itMeta"></p></div>
+      <button id="itWatch" class="header-pill" aria-pressed="false" hidden><span data-icon="eye"></span><span class="header-pill-label" id="itWatchLabel">Watch</span></button>
       <a id="itLink" class="header-pill" target="_blank" rel="noopener noreferrer"><span class="header-pill-label">View on sliBuy</span><span data-icon="external"></span></a>
       <button id="closeItem" class="icon-button" aria-label="Close item"><span data-icon="close"></span></button>
     </header>

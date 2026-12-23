@@ -113,6 +113,24 @@ export function parseWon(html) {
   return { items, total, pages };
 }
 
+/** The member's watchlist: auctions they're watching, plus any they've bid on. */
+export function parseWatchlist(html) {
+  const items = rows(html).map(row => {
+    const [, pid, id] = /(?:bidpop|magnifypopnew)\('(\d+)','(\d+)'/.exec(row) || [];
+    if (!id) return null;
+    const basics = rowBasics(row), label = text(pick(row, /class="watchsts_\d+"[^>]*>([^<]*)/)).toLowerCase();
+    const standing = /winning/.test(label) ? 'winning' : /losing/.test(label) ? 'outbid' : /watching/.test(label) ? 'watching' : '';
+    const ended = /id="seslost\d+" value="1"/.test(row) || (basics.end ? Date.parse(basics.end) <= Date.now() : !!label && !standing);
+    return {
+      id, pid, ...basics, ended,
+      status: !ended ? standing || 'watching' : /\bwon\b|winner/.test(label) ? 'won' : /lost/.test(label) ? 'lost' : 'ended',
+      hasBid: /removefromWatch_mybids\(\d+,\s*1\)/.test(row) || ['winning', 'outbid'].includes(standing),
+      removable: /removefromWatch_mybids\(/.test(row)
+    };
+  }).filter(Boolean);
+  return { items, total: Number(pick(html, /<ul class="pagination" total="(\d+)"/)) || items.length };
+}
+
 /** sliBuy's invoice, reduced to the numbers and the billing block. */
 export function parseInvoice(html) {
   const values = {};
