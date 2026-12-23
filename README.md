@@ -29,7 +29,9 @@ Turn off GitHub Pages for the repository afterwards. A static copy can't reach s
 
 Click an item's name or photo to open it on the page. You get the photos, auction notes, live price, time left, what the bid would cost you in total, and the same deal notes as the resale check. Hold Ctrl or Cmd while clicking to open sliBuy in a new tab instead.
 
-sliBuy only shows auction notes and extra photos to signed-in members. Signed-out visitors see the main photo, live price, time left and the deal estimate.
+Click or tap the photo to see it full screen, then again for its actual size. Use the arrows, or swipe, for the next photo, and the **×** to close it.
+
+sliBuy only shows auction notes to signed-in members. Signed-out visitors see the photos, live price, time left and the deal estimate.
 
 1. Type your bid and press **Review bid**.
 2. Check the total and press **Place bid**. Nothing is sent to sliBuy before this step.
@@ -102,7 +104,7 @@ Everything is in `config.js`: the sheet ID and tab names, how often bids refresh
 
 - `index.html`, `styles.css`: the page and its design
 - `app.js`: browsing, filters, favorites, trash and live bids
-- `item.js`: the item window and bidding
+- `item.js`, `photos.js`: the item window, bidding and the full-screen photo viewer
 - `resale.js`, `deal.js`, `resale-math.js`: the resale window, the deal notes and the arithmetic
 - `won.js`: items won and invoices
 - `watchlist.js`, `watching.js`: the watchlist page, and the watchlist itself

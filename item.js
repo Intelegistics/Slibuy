@@ -4,6 +4,7 @@ import { $, closeOnBackdrop, currency, esc, icon, toast } from './ui.js';
 import { account, accountEvents, accountReady, api, openAccount } from './account.js';
 import { RATES, cleanTitle, dealFor, save, saved, timeLeft } from './deal.js';
 import { extraCosts } from './resale-math.js';
+import { openPhotos, updatePhotos } from './photos.js';
 import { openResale } from './resale.js';
 import { addToWatchlist, freshWatchlist, removeFromWatchlist, watch, watchEvents } from './watching.js';
 
@@ -34,7 +35,7 @@ async function load(first = false) {
   if (account.server === 'missing') { problem = 'This copy of the site can’t reach sliBuy. Open the auction there to bid.'; render(); return; }
   if (first && account.signedIn) loadShipping(run);
   try {
-    const data = await api(`item?id=${item.id}${item.pid ? `&pid=${item.pid}` : ''}`);
+    const data = await api(`item?id=${item.id}${item.pid ? `&pid=${item.pid}` : ''}${details?.images?.length ? '&photos=0' : ''}`);
     if (run !== ticket) return;
     if (!data.found) problem = 'sliBuy no longer lists this auction.';
     else { problem = ''; accept(data); }
@@ -43,7 +44,7 @@ async function load(first = false) {
 }
 /** Take in fresh details, and tell the rest of the page about the price. */
 function accept(data) {
-  details = data;
+  details = { ...data, images: data.images ?? details?.images };
   Object.assign(item, { pid: data.pid ?? item.pid, price: data.price ?? item.price, end: data.end || item.end, condition: data.condition || item.condition, plusOnly: data.plusOnly, ended: data.ended });
   if (data.standing) mine = { ...mine, standing: data.standing };
   else if (mine?.amount && data.price > mine.amount) mine.standing = 'outbid';
@@ -84,15 +85,17 @@ function renderWatch() {
   $('itWatch').title = on ? 'Take off your sliBuy watchlist' : 'Add to your sliBuy watchlist'; $('itWatch').setAttribute('aria-label', $('itWatch').title);
 }
 
+const photoList = () => details?.images?.length ? details.images : item.image ? [item.image] : [];
 function renderPhotos() {
-  const photos = details?.images?.length ? details.images : item.image ? [item.image] : [], key = photos.join();
+  const photos = photoList(), key = photos.join();
   if (key !== loadedPhotos) {
     loadedPhotos = key; photo = 0;
     $('itThumbs').innerHTML = photos.length < 2 ? '' : photos.map((src, index) => `<button type="button" data-photo="${index}" aria-label="Photo ${index + 1} of ${photos.length}"><img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('');
   }
-  $('itPhoto').hidden = !photos.length; $('itNoPhoto').hidden = !!photos.length;
+  $('itPhotoOpen').hidden = !photos.length; $('itNoPhoto').hidden = !!photos.length;
   if (photos.length && $('itPhoto').getAttribute('src') !== photos[photo]) { $('itPhoto').src = photos[photo]; $('itPhoto').alt = cleanTitle(item.title); }
   $('itThumbs').querySelectorAll('button').forEach((button, index) => button.setAttribute('aria-pressed', String(index === photo)));
+  updatePhotos(photos);
 }
 
 function renderClock() {
@@ -161,7 +164,7 @@ function renderDeal() {
 }
 
 function renderInfo() {
-  $('itNotes').textContent = details?.notes || (details?.limited ? 'Sign in to see the auction notes and every photo.' : details ? 'No notes on this auction.' : problem ? '' : 'Getting the details from sliBuy…');
+  $('itNotes').textContent = details?.notes || (details?.limited ? 'Sign in to see the auction notes.' : details ? 'No notes on this auction.' : problem ? '' : 'Getting the details from sliBuy…');
   const ways = details ? [details.ships && 'Shipping', details.pickup && 'Local pickup'].filter(Boolean).join(' or ') : '';
   const box = details?.size || shipping.size;
   const facts = [['Condition', item.condition], ['Location', details?.location || item.location], ['How to get it', ways], ['Shipping box', box ? `${box.length} × ${box.width} × ${box.height} in, ${box.weight} lb` : ''], ['Category', item.category]].filter(([, value]) => value);
@@ -240,7 +243,8 @@ $('itWatch').addEventListener('click', async () => {
 });
 watchEvents.addEventListener('change', () => { if ($('itemDialog').open) renderWatch(); });
 $('itThumbs').addEventListener('click', event => { const button = event.target.closest('[data-photo]'); if (button) { photo = Number(button.dataset.photo); renderPhotos(); } });
-$('itPhoto').addEventListener('error', () => { $('itPhoto').hidden = true; $('itNoPhoto').hidden = false; });
+$('itPhoto').addEventListener('error', () => { $('itPhotoOpen').hidden = true; $('itNoPhoto').hidden = false; });
+$('itPhotoOpen').addEventListener('click', () => openPhotos(photoList(), photo, cleanTitle(item.title), index => { if (index !== photo) { photo = index; renderPhotos(); } }));
 $('itResale').addEventListener('click', () => openResale({ ...item, url: auctionUrl(item.id) }));
 $('resaleDialog').addEventListener('close', () => { if ($('itemDialog').open) { $('itForm').elements.itMethod.value = saved.method; render(); } });
 $('closeItem').addEventListener('click', () => $('itemDialog').close());

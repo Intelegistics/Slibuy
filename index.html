@@ -161,6 +161,14 @@
     <div id="invoiceBody" aria-live="polite"></div>
   </dialog>
 
+  <dialog id="photoDialog" class="photo-dialog" aria-label="Photo viewer">
+    <div class="photo-stage" id="photoStage"><img id="photoImage" alt="" referrerpolicy="no-referrer"><p class="photo-failed">This photo didn’t load. Close it and try again.</p></div>
+    <p class="photo-count" id="photoCount" role="status"></p>
+    <button type="button" id="closePhotos" class="photo-button photo-close" aria-label="Close photo"><span data-icon="close"></span></button>
+    <button type="button" id="photoPrev" class="photo-button photo-prev" aria-label="Previous photo"><span data-icon="arrow-left"></span></button>
+    <button type="button" id="photoNext" class="photo-button photo-next" aria-label="Next photo"><span data-icon="arrow-right"></span></button>
+    <button type="button" id="photoZoom" class="photo-zoom" aria-pressed="false" hidden><span data-icon="expand"></span><span id="photoZoomLabel">Actual size</span></button>
+  </dialog>
   <dialog id="itemDialog" class="resale-dialog item-dialog" aria-labelledby="itTitle">
     <header class="rs-head">
       <div class="rs-head-text"><h2 id="itTitle"></h2><p id="itMeta"></p></div>
@@ -171,7 +179,7 @@
     <div class="rs-scroll" id="itScroll"><div class="it-layout">
       <div class="it-column">
       <section class="it-media" aria-label="Photos">
-        <div class="it-photo"><img id="itPhoto" alt="" referrerpolicy="no-referrer" hidden><span id="itNoPhoto" class="placeholder-image"><span data-icon="box"></span><span>Photo unavailable</span></span></div>
+        <div class="it-photo"><button type="button" id="itPhotoOpen" aria-label="View photo full size" aria-haspopup="dialog" hidden><img id="itPhoto" alt="" referrerpolicy="no-referrer"><span class="it-expand" data-icon="expand"></span></button><span id="itNoPhoto" class="placeholder-image"><span data-icon="box"></span><span>Photo unavailable</span></span></div>
         <div class="it-thumbs" id="itThumbs"></div>
       </section>
       <section class="it-info" aria-label="Item details">
